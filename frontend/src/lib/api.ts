@@ -1,7 +1,11 @@
 export function getApiBaseUrl(
   configuredUrl = process.env.NEXT_PUBLIC_API_URL,
 ): string {
-  return (configuredUrl || "http://localhost:8000").replace(/\/+$/, "");
+  const baseUrl = configuredUrl || "http://localhost:8000";
+  const withScheme = /^https?:\/\//i.test(baseUrl)
+    ? baseUrl
+    : `https://${baseUrl}`;
+  return withScheme.replace(/\/+$/, "");
 }
 
 export type Collection = {

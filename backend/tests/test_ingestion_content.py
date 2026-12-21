@@ -54,8 +54,15 @@ def test_production_storage_configuration_fails_closed() -> None:
         Settings(environment="production", document_storage_backend="local")
     with pytest.raises(ValueError, match="BUCKET is required"):
         Settings(environment="production", document_storage_backend="s3")
+    with pytest.raises(ValueError, match="REGION is required"):
+        Settings(
+            environment="production",
+            document_storage_backend="s3",
+            document_storage_bucket="demo-bucket",
+        )
     settings_from_render = Settings(database_url="postgresql://user:pass@db.example.test/ragbridge")
     assert settings_from_render.database_url.startswith("postgresql+asyncpg://")
+    assert Settings(run_ingestion_worker_in_api="true").run_ingestion_worker_in_api
 
 
 @pytest.mark.asyncio

@@ -224,7 +224,7 @@ async def process_next_job(
     return True
 
 
-async def run_worker() -> None:
+async def run_worker(*, close_database_on_shutdown: bool = True) -> None:
     storage = get_document_storage()
     embeddings = get_embedding_provider()
     try:
@@ -235,7 +235,8 @@ async def run_worker() -> None:
     finally:
         if isinstance(embeddings, GoogleEmbeddingProvider):
             await embeddings.close()
-        await close_database()
+        if close_database_on_shutdown:
+            await close_database()
 
 
 if __name__ == "__main__":

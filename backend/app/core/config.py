@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     document_storage_region: str | None = None
     document_storage_endpoint_url: str | None = None
     document_storage_prefix: str = ""
+    run_ingestion_worker_in_api: bool = False
     max_upload_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
     google_api_key: str | None = None
     google_embedding_model: str = "gemini-embedding-001"
@@ -52,6 +53,12 @@ class Settings(BaseSettings):
             raise ValueError("DOCUMENT_STORAGE_BACKEND must be 'local' or 's3'.")
         if backend == "s3" and not (self.document_storage_bucket or "").strip():
             raise ValueError("DOCUMENT_STORAGE_BUCKET is required for S3 storage.")
+        if (
+            self.environment.lower() in {"production", "prod"}
+            and backend == "s3"
+            and not (self.document_storage_region or "").strip()
+        ):
+            raise ValueError("DOCUMENT_STORAGE_REGION is required for production S3 storage.")
         if self.environment.lower() in {"production", "prod"} and backend != "s3":
             raise ValueError("Production requires S3-compatible document storage.")
         return self

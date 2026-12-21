@@ -120,7 +120,11 @@ Local files under `.local/documents` are only for development and are
 rejected in production. Use the included S3-compatible adapter for
 shared/persistent production objects; configure private access, encryption,
 versioning, lifecycle, and least-privilege credentials. Do not rely on an
-ephemeral API or worker filesystem.
+ephemeral API or worker filesystem. The Render Blueprint expects the existing
+bucket's `DOCUMENT_STORAGE_BUCKET`, `DOCUMENT_STORAGE_REGION`,
+`DOCUMENT_STORAGE_ENDPOINT_URL` (for a non-AWS provider), and S3-compatible
+`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` values to be set privately in
+the Render Dashboard; none are committed.
 
 Application and membership filters are enforced inside the SQL vector
 retrieval before chunk content reaches generation. Retrieved text is
@@ -157,7 +161,11 @@ npm run build
 ```
 
 GitHub Actions runs backend and frontend checks on pushes to `main`, pull
-requests, and manual dispatch. The Render Blueprint is in `render.yaml`;
-applying it requires a connected Render account and configured secrets/storage.
-No live LMS, Gemini provider, managed PostgreSQL, Render deployment, backup, or
-restore has been verified from this worktree.
+requests, and manual dispatch. The root Render Blueprint uses only free web
+and Postgres resources. Because Render has no free background-worker plan,
+the ingestion loop runs inside the free API service and pauses if that service
+sleeps. Free Render Postgres expires after 30 days, so this configuration is
+for a no-cost demo, not durable long-lived production hosting. Applying it
+requires a connected Render account and configured private secrets/storage.
+No live LMS, Gemini provider, managed PostgreSQL, Render deployment, backup,
+or restore has been verified from this worktree.

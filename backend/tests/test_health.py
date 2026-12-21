@@ -1,5 +1,6 @@
 """Tests for process health and database readiness endpoints."""
 
+import asyncio
 from collections.abc import AsyncIterator
 
 import httpx
@@ -7,6 +8,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.exc import SQLAlchemyError
 
+from app import main as main_module
 from app.api.routes import health as health_routes
 from app.main import app
 
@@ -61,3 +63,42 @@ async def test_readiness_returns_unavailable_when_database_fails(
 
     assert response.status_code == 503
     assert response.json() == {"status": "not_ready", "dependency": "database"}
+
+
+def test_render_hostname_is_normalized_to_https_origin() -> None:
+    assert main_module.configured_cors_origins(
+        "ragbridge-ui.onrender.com,https://localhost:3000"
+    ) == [
+        "https://ragbridge-ui.onrender.com",
+        "https://localhost:3000",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_embedded_worker_starts_and_is_cancelled_with_api_lifespan(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    started = asyncio.Event()
+    stopped = asyncio.Event()
+    database_closed = asyncio.Event()
+
+    async def fake_worker(*, close_database_on_shutdown: bool) -> None:
+        assert close_database_on_shutdown is False
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            stopped.set()
+
+    async def fake_close_database() -> None:
+        database_closed.set()
+
+    monkeypatch.setattr(main_module.settings, "run_ingestion_worker_in_api", True)
+    monkeypatch.setattr(main_module, "run_worker", fake_worker)
+    monkeypatch.setattr(main_module, "close_database", fake_close_database)
+
+    async with main_module.lifespan(app):
+        await asyncio.wait_for(started.wait(), timeout=1)
+
+    assert stopped.is_set()
+    assert database_closed.is_set()

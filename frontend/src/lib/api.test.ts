@@ -14,6 +14,12 @@ describe("getApiBaseUrl", () => {
       "https://api.example.test",
     );
   });
+
+  it("adds HTTPS to Render's hostname-only service reference", () => {
+    expect(getApiBaseUrl("ragbridge-api.onrender.com")).toBe(
+      "https://ragbridge-api.onrender.com",
+    );
+  });
 });
 
 describe("queryDocuments", () => {
