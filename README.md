@@ -4,11 +4,11 @@ RAGBridge is a host-integrated document intelligence platform built as a
 modular monolith: FastAPI, Next.js/TypeScript, PostgreSQL, and pgvector. The
 MVP covers verified identity, course-scoped policy, asynchronous PDF/DOCX
 ingestion, permission-filtered retrieval, grounded citations, an LMS reference
-flow, operations summaries, an offline evaluation harness, and a Render
-Blueprint.
+flow, operations summaries, an offline evaluation harness, a Render Blueprint
+for the backend, and Vercel configuration for the frontend.
 
 The repository does not contain a live KCA LMS integration, production
-identity/provider credentials, or a deployed Render environment. Read
+identity/provider credentials, or deployed Render/Vercel environments. Read
 [`docs/kca-lms-demo.md`](docs/kca-lms-demo.md),
 [`docs/evaluation.md`](docs/evaluation.md), and
 [`docs/operations.md`](docs/operations.md) for the reference boundaries and
@@ -157,7 +157,8 @@ npm run build
 ```
 
 GitHub Actions runs backend and frontend checks on pushes to `main`, pull
-requests, and manual dispatch. The Render Blueprint is in `render.yaml`;
-applying it requires a connected Render account and configured secrets/storage.
-No live LMS, Gemini provider, managed PostgreSQL, Render deployment, backup, or
-restore has been verified from this worktree.
+requests, and manual dispatch. The Render Blueprint is in `render.yaml`, and
+the Vercel frontend config is in `frontend/vercel.json`; applying them requires
+connected provider accounts and configured secrets/storage.
+No live LMS, Gemini provider, managed PostgreSQL, Render/Vercel deployment,
+backup, or restore has been verified from this worktree.

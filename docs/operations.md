@@ -2,11 +2,12 @@
 
 ## Runtime layout
 
-`render.yaml` defines the API, asynchronous ingestion worker, Next.js demo,
-and PostgreSQL database. PostgreSQL is the relational source of truth and
-stores pgvector embeddings. API and worker share the same PostgreSQL and
-S3-compatible object store; the local filesystem adapter is development-only
-and refuses `ENVIRONMENT=production`.
+`render.yaml` defines the API, asynchronous ingestion worker, and PostgreSQL
+database. Deploy the Next.js demo separately on Vercel from the `frontend`
+directory. PostgreSQL is the relational source of truth and stores pgvector
+embeddings. API and worker share the same PostgreSQL and S3-compatible object
+store; the local filesystem adapter is development-only and refuses
+`ENVIRONMENT=production`.
 
 The Blueprint is configuration only. It has not been applied to a Render
 account, and it does not prove an account, secrets, storage bucket, or
@@ -18,8 +19,25 @@ Dashboard. Required values include:
 - `DOCUMENT_STORAGE_BUCKET`, region, endpoint as applicable, and restricted
   `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` credentials for the
   S3-compatible object store.
-- `NEXT_PUBLIC_API_URL` and the matching API `CORS_ORIGINS`.
 - `DATABASE_URL` is supplied by the Blueprint database connection.
+
+### Deploy the frontend on Vercel
+
+1. Import this GitHub repository into Vercel and set the project root directory
+   to `frontend`. Vercel detects Next.js from `frontend/vercel.json`.
+2. Set `NEXT_PUBLIC_API_URL` to the public base URL of the Render API (for
+   example, `https://ragbridge-api.onrender.com`), with no path suffix.
+3. Deploy the frontend, then set the Render API's `CORS_ORIGINS` to the
+   frontend's exact production origin (for example,
+   `https://your-project.vercel.app`, without a trailing slash).
+4. Redeploy the Render API after changing `CORS_ORIGINS`. For Vercel preview
+   deployments, add each trusted preview origin explicitly; do not use a
+   wildcard for production.
+
+The browser-facing `NEXT_PUBLIC_API_URL` is public configuration, not a
+secret. Keep all provider credentials, database URLs, storage credentials,
+and JWT verification settings on Render only. The API and worker should remain
+deployed from the Render Blueprint; Vercel hosts only the Next.js frontend.
 
 Use a dedicated bucket and credentials per environment. Grant only the
 required object read/write/delete permissions for the configured bucket and
@@ -46,7 +64,7 @@ an automatic downgrade as a production recovery procedure.
 Check:
 
 - `/health` for process liveness and `/ready` for database connectivity.
-- Render API, worker, and frontend deployment logs for sanitized failure
+- Render API/worker and Vercel frontend deployment logs for sanitized failure
   codes and startup failures.
 - `/api/v1/admin/documents`, `/api/v1/admin/queries`, and
   `/api/v1/admin/audit-events` for bounded, application-scoped operational
