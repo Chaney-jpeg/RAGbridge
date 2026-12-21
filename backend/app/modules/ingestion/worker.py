@@ -36,6 +36,7 @@ from app.modules.ingestion.files import DocumentStorage, get_document_storage
 logger = logging.getLogger(__name__)
 MAX_EMBEDDING_BATCH = 32
 LOCK_TIMEOUT = timedelta(minutes=5)
+ERROR_RETRY_SECONDS = 10
 
 
 async def claim_next_job(session: AsyncSession) -> uuid.UUID | None:
@@ -138,7 +139,10 @@ async def process_job(
 
     try:
         payload = await storage.get(document.storage_key)
-        chunks = chunk_segments(extract_document(payload, document.mime_type))
+        # Parsing is CPU-bound; keep it off the event loop that may also serve the API.
+        chunks = await asyncio.to_thread(
+            lambda: chunk_segments(extract_document(payload, document.mime_type))
+        )
         if not chunks:
             raise IngestionFailure("no_extractable_text")
 
@@ -229,7 +233,13 @@ async def run_worker(*, close_database_on_shutdown: bool = True) -> None:
     embeddings = get_embedding_provider()
     try:
         while True:
-            processed = await process_next_job(storage, embeddings)
+            try:
+                processed = await process_next_job(storage, embeddings)
+            except Exception as error:
+                # A database or network outage must not stop the queue consumer for good.
+                logger.error("Ingestion worker cycle failed: %s", type(error).__name__)
+                await asyncio.sleep(ERROR_RETRY_SECONDS)
+                continue
             if not processed:
                 await asyncio.sleep(2)
     finally:

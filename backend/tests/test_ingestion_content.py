@@ -179,3 +179,12 @@ async def test_s3_storage_uses_private_object_api_and_wraps_provider_errors(
     with pytest.raises(DocumentStorageError, match="could not be stored") as failure:
         await broken.put(key, b"%PDF-1.7")
     assert "secret provider details" not in str(failure.value)
+
+
+def test_chunks_keep_segments_separated() -> None:
+    segments = [
+        ExtractedSegment(text="Deadlines", provenance={"type": "page", "page": 1}),
+        ExtractedSegment(text="The project is due.", provenance={"type": "page", "page": 2}),
+    ]
+
+    assert chunk_segments(segments)[0].text == "Deadlines\nThe project is due."

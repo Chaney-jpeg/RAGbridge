@@ -35,6 +35,8 @@ export type QueryResult = {
   request_id: string;
 };
 
+export type DocumentSummary = DocumentStatus & { filename: string };
+
 export type AdminDocument = {
   document_id: string;
   collection_id: string;
@@ -83,13 +85,18 @@ async function apiRequest<T>(
   token: string,
   init: RequestInit = {},
 ): Promise<T> {
-  const response = await fetch(`${getApiBaseUrl()}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...init.headers,
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}${path}`, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...init.headers,
+      },
+    });
+  } catch {
+    throw new ApiError("Could not reach the server.", 0);
+  }
   if (!response.ok) {
     let message = "The API rejected the request.";
     try {
@@ -124,24 +131,31 @@ export function listCollections(token: string): Promise<Collection[]> {
   return apiRequest("/api/v1/collections", token);
 }
 
+const MIME_TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+
 export function uploadDocument(
   token: string,
   collectionId: string,
   file: File,
 ): Promise<{ document_id: string; status: string }> {
+  // Some systems report no file type; the API requires the matching one.
+  const type = MIME_TYPES[file.name.split(".").pop()?.toLowerCase() ?? ""];
   const form = new FormData();
-  form.append("file", file);
+  form.append("file", type ? new File([file], file.name, { type }) : file);
   return apiRequest(`/api/v1/collections/${collectionId}/documents`, token, {
     method: "POST",
     body: form,
   });
 }
 
-export function getDocumentStatus(
+export function listDocuments(
   token: string,
-  documentId: string,
-): Promise<DocumentStatus> {
-  return apiRequest(`/api/v1/documents/${documentId}/status`, token);
+  collectionId: string,
+): Promise<DocumentSummary[]> {
+  return apiRequest(`/api/v1/collections/${collectionId}/documents`, token);
 }
 
 export function queryDocuments(

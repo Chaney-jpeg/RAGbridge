@@ -3,7 +3,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "RAGBridge",
-  description: "A modular foundation for document intelligence and retrieval.",
+  description:
+    "Ask questions about your course documents and see where each answer comes from.",
 };
 
 export default function RootLayout({

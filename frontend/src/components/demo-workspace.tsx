@@ -2,377 +2,147 @@
 
 import { FormEvent, useState } from "react";
 
-import {
-  ApiError,
-  listAdminAuditEvents,
-  getApiBaseUrl,
-  getDocumentStatus,
-  listAdminDocuments,
-  listAdminQueries,
-  listCollections,
-  queryDocuments,
-  uploadDocument,
-} from "@/lib/api";
-import type {
-  AdminDocument,
-  AdminAuditEvent,
-  AdminQuery,
-  Collection,
-  DocumentStatus,
-  QueryResult,
-} from "@/lib/api";
+import { listCollections } from "@/lib/api";
+import type { Collection } from "@/lib/api";
+import { errorMessage } from "@/lib/messages";
+
+import { AdminPanel } from "./admin-panel";
+import { CourseWorkspace } from "./course-workspace";
+
+type Session = { token: string; collections: Collection[] };
 
 export function DemoWorkspace() {
-  const [token, setToken] = useState("");
-  const [collections, setCollections] = useState<Collection[]>([]);
-  const [selectedCollection, setSelectedCollection] = useState("");
-  const [document, setDocument] = useState<DocumentStatus | null>(null);
-  const [question, setQuestion] = useState("");
-  const [result, setResult] = useState<QueryResult | null>(null);
-  const [adminDocuments, setAdminDocuments] = useState<AdminDocument[]>([]);
-  const [adminQueries, setAdminQueries] = useState<AdminQuery[]>([]);
-  const [adminEvents, setAdminEvents] = useState<AdminAuditEvent[]>([]);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState("");
-
-  async function runAction<T>(
-    label: string,
-    action: () => Promise<T>,
-  ): Promise<T | null> {
-    setBusy(label);
-    setError("");
-    try {
-      return await action();
-    } catch (caught) {
-      setError(
-        caught instanceof ApiError
-          ? `${caught.message} (${caught.status})`
-          : "The request could not be completed.",
-      );
-      return null;
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function loadCollections(event?: FormEvent) {
-    event?.preventDefault();
-    const items = await runAction("collections", () => listCollections(token));
-    if (items) {
-      setCollections(items);
-      setSelectedCollection(items[0]?.id ?? "");
-      setDocument(null);
-      setResult(null);
-    }
-  }
-
-  async function upload(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const file = new FormData(form).get("file");
-    if (!(file instanceof File) || !selectedCollection) {
-      setError("Choose a collection and a PDF or DOCX file.");
-      return;
-    }
-    const accepted = await runAction("upload", () =>
-      uploadDocument(token, selectedCollection, file),
-    );
-    if (accepted) {
-      const status = await runAction("status", () =>
-        getDocumentStatus(token, accepted.document_id),
-      );
-      setDocument(status);
-      form.reset();
-    }
-  }
-
-  async function refreshStatus() {
-    if (!document) return;
-    const status = await runAction("status", () =>
-      getDocumentStatus(token, document.document_id),
-    );
-    if (status) setDocument(status);
-  }
-
-  async function askQuestion(event: FormEvent) {
-    event.preventDefault();
-    if (!selectedCollection) {
-      setError("Load and choose an authorized collection first.");
-      return;
-    }
-    const response = await runAction("query", () =>
-      queryDocuments(token, question, [selectedCollection]),
-    );
-    if (response) setResult(response);
-  }
-
-  async function loadAdminData() {
-    setBusy("admin");
-    setError("");
-    try {
-      const [documents, queries, events] = await Promise.all([
-        listAdminDocuments(token),
-        listAdminQueries(token),
-        listAdminAuditEvents(token),
-      ]);
-      setAdminDocuments(documents);
-      setAdminQueries(queries);
-      setAdminEvents(events);
-    } catch (caught) {
-      setError(
-        caught instanceof ApiError
-          ? `${caught.message} (${caught.status})`
-          : "The request could not be completed.",
-      );
-    } finally {
-      setBusy("");
-    }
-  }
-
-  const apiUrl = getApiBaseUrl();
+  // The token lives only in React state, so closing or reloading the tab signs out.
+  const [session, setSession] = useState<Session | null>(null);
 
   return (
     <main className="shell">
       <header className="hero">
-        <div>
-          <p className="eyebrow">RAGBridge · integration demo</p>
-          <h1>Course materials, with answers you can verify.</h1>
-          <p className="intro">
-            Upload authorized course documents, follow processing, and ask
-            questions with evidence-linked citations.
-          </p>
-        </div>
-        <a
-          className="docs-link"
-          href={`${apiUrl}/docs`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          API docs
-        </a>
+        <p className="brand">RAGBridge</p>
+        <h1>Ask your course materials.</h1>
+        <p className="intro">
+          Add your documents, ask a question in your own words, and see exactly
+          where each answer came from.
+        </p>
       </header>
 
-      <section
-        className="panel identity-panel"
-        aria-labelledby="identity-title"
-      >
-        <div className="panel-heading">
-          <div>
-            <p className="step">01 / Identity</p>
-            <h2 id="identity-title">Connect as a host user</h2>
-          </div>
-          <span className="privacy-note">Token stays in this tab</span>
-        </div>
-        <form className="identity-form" onSubmit={loadCollections}>
-          <label className="field grow">
-            <span>Host-issued bearer token</span>
-            <input
-              autoComplete="off"
-              onChange={(event) => setToken(event.target.value)}
-              placeholder="Paste a verified test token"
-              type="password"
-              value={token}
-            />
-          </label>
-          <button disabled={!token || busy !== ""} type="submit">
-            {busy === "collections" ? "Loading…" : "Load my collections"}
-          </button>
-        </form>
-        <p className="hint">
-          The demo does not store the token in cookies, local storage, or a
-          server session.
-        </p>
-      </section>
+      {session ? (
+        <SignedIn session={session} onSignOut={() => setSession(null)} />
+      ) : (
+        <SignIn onSignIn={setSession} />
+      )}
 
+      <footer>You only see the courses you have been given access to.</footer>
+    </main>
+  );
+}
+
+function SignIn({ onSignIn }: { onSignIn: (session: Session) => void }) {
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const trimmed = token.trim();
+    setBusy(true);
+    setError("");
+    try {
+      const collections = await listCollections(trimmed);
+      onSignIn({ token: trimmed, collections });
+    } catch (caught) {
+      setError(errorMessage(caught));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="panel" aria-labelledby="sign-in-title">
+      <h2 id="sign-in-title">Sign in</h2>
+      <form className="stack" onSubmit={submit}>
+        <label className="field">
+          <span>Sign-in token</span>
+          <input
+            autoComplete="off"
+            onChange={(event) => setToken(event.target.value)}
+            placeholder="Paste your token here"
+            required
+            type="password"
+            value={token}
+          />
+        </label>
+        <button disabled={busy || !token.trim()} type="submit">
+          {busy ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
       {error && (
         <p className="alert" role="alert">
           {error}
         </p>
       )}
+      <p className="hint">
+        Your token is never saved. Reloading this page signs you out.
+      </p>
+      <details>
+        <summary>I don&apos;t have a token</summary>
+        <p>
+          Your school or application administrator issues it. If you are running
+          RAGBridge on your own computer, run this in the <code>backend</code>{" "}
+          folder and paste the result:
+        </p>
+        <pre>uv run python -m scripts.setup_demo</pre>
+      </details>
+    </section>
+  );
+}
 
-      {collections.length > 0 && (
-        <section className="panel" aria-labelledby="materials-title">
-          <div className="panel-heading">
-            <div>
-              <p className="step">02 / Materials</p>
-              <h2 id="materials-title">Upload and processing status</h2>
-            </div>
-          </div>
-          <label className="field">
-            <span>Authorized collection</span>
+function SignedIn({
+  session,
+  onSignOut,
+}: {
+  session: Session;
+  onSignOut: () => void;
+}) {
+  const { token, collections } = session;
+  const [selected, setSelected] = useState(collections[0]?.id ?? "");
+
+  return (
+    <>
+      <div className="toolbar">
+        {collections.length > 0 ? (
+          <label className="field grow">
+            <span>Course</span>
             <select
-              onChange={(event) => {
-                setSelectedCollection(event.target.value);
-                setDocument(null);
-                setResult(null);
-              }}
-              value={selectedCollection}
+              onChange={(event) => setSelected(event.target.value)}
+              value={selected}
             >
               {collections.map((collection) => (
                 <option key={collection.id} value={collection.id}>
                   {collection.name}
                   {collection.external_reference
-                    ? ` · ${collection.external_reference}`
+                    ? ` (${collection.external_reference})`
                     : ""}
                 </option>
               ))}
             </select>
           </label>
-          <form className="upload-form" onSubmit={upload}>
-            <label className="field grow">
-              <span>Course document</span>
-              <input
-                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                name="file"
-                required
-                type="file"
-              />
-            </label>
-            <button disabled={busy !== ""} type="submit">
-              {busy === "upload" ? "Uploading…" : "Upload document"}
-            </button>
-          </form>
-          <p className="hint">
-            PDF or DOCX. Processing runs asynchronously; status may take a
-            moment to update.
+        ) : (
+          <p className="grow">
+            You don&apos;t have any courses yet. Ask your administrator to add
+            you to one.
           </p>
-          {document && (
-            <div className="status-card" aria-live="polite">
-              <div>
-                <span className={`status-dot ${document.status}`} />
-                <strong>{document.status.replaceAll("_", " ")}</strong>
-                <span className="muted"> · {document.document_id}</span>
-                {document.failure_code && (
-                  <p className="failure">Failure: {document.failure_code}</p>
-                )}
-              </div>
-              <button
-                className="button-secondary"
-                disabled={busy !== ""}
-                onClick={refreshStatus}
-                type="button"
-              >
-                {busy === "status" ? "Refreshing…" : "Refresh status"}
-              </button>
-            </div>
-          )}
-        </section>
+        )}
+        <button className="button-secondary" onClick={onSignOut} type="button">
+          Sign out
+        </button>
+      </div>
+
+      {/* The key resets documents and answers whenever the course changes. */}
+      {selected && (
+        <CourseWorkspace collectionId={selected} key={selected} token={token} />
       )}
 
-      {collections.length > 0 && (
-        <section className="panel" aria-labelledby="query-title">
-          <div className="panel-heading">
-            <div>
-              <p className="step">03 / Ask</p>
-              <h2 id="query-title">Query authorized materials</h2>
-            </div>
-          </div>
-          <form className="query-form" onSubmit={askQuestion}>
-            <label className="field">
-              <span>Your question</span>
-              <textarea
-                maxLength={4000}
-                onChange={(event) => setQuestion(event.target.value)}
-                placeholder="Ask something supported by the selected course materials…"
-                required
-                rows={3}
-                value={question}
-              />
-            </label>
-            <button disabled={busy !== "" || !question.trim()} type="submit">
-              {busy === "query" ? "Searching…" : "Ask with citations"}
-            </button>
-          </form>
-          {result && (
-            <article className="answer" aria-live="polite">
-              <div className="answer-label">
-                <span>
-                  {result.status === "answered"
-                    ? "Grounded answer"
-                    : "Not enough evidence"}
-                </span>
-                <span>Request {result.request_id}</span>
-              </div>
-              <p className="answer-text">{result.answer}</p>
-              {result.citations.length > 0 && (
-                <div className="citations">
-                  <h3>Sources</h3>
-                  {result.citations.map((citation) => (
-                    <blockquote key={citation.chunk_id}>
-                      <strong>{citation.filename}</strong>
-                      {citation.page_number !== null &&
-                        ` · page ${citation.page_number}`}
-                      {citation.section_title && ` · ${citation.section_title}`}
-                      <p>{citation.excerpt}</p>
-                    </blockquote>
-                  ))}
-                </div>
-              )}
-            </article>
-          )}
-        </section>
-      )}
-
-      {token && (
-        <section className="panel admin-panel" aria-labelledby="admin-title">
-          <div className="panel-heading">
-            <div>
-              <p className="step">Operations</p>
-              <h2 id="admin-title">Application administrator view</h2>
-            </div>
-            <button
-              className="button-secondary"
-              disabled={busy !== ""}
-              onClick={loadAdminData}
-              type="button"
-            >
-              Load safe diagnostics
-            </button>
-          </div>
-          {(adminDocuments.length > 0 ||
-            adminQueries.length > 0 ||
-            adminEvents.length > 0) && (
-            <div className="admin-grid">
-              <div>
-                <h3>Recent documents</h3>
-                {adminDocuments.map((item) => (
-                  <p className="admin-row" key={item.document_id}>
-                    <strong>{item.status}</strong> · {item.filename}
-                    {item.failure_code && ` · ${item.failure_code}`}
-                  </p>
-                ))}
-              </div>
-              <div>
-                <h3>Recent queries</h3>
-                {adminQueries.map((item) => (
-                  <p className="admin-row" key={item.request_id}>
-                    <strong>{item.status}</strong> · {item.latency_ms} ms ·{" "}
-                    {item.model_id ?? "no model"}
-                  </p>
-                ))}
-              </div>
-              <div>
-                <h3>Recent audit events</h3>
-                {adminEvents.map((item) => (
-                  <p className="admin-row" key={item.event_id}>
-                    <strong>{item.action}</strong> · {item.outcome} ·{" "}
-                    {item.resource_type}
-                  </p>
-                ))}
-              </div>
-            </div>
-          )}
-          <p className="hint">
-            Query diagnostics contain identifiers and optional HMAC
-            fingerprints, never raw questions or document text.
-          </p>
-        </section>
-      )}
-
-      <footer>
-        <span>Access is enforced by the API for every operation.</span>
-        <span>Demo only · No token persistence</span>
-      </footer>
-    </main>
+      <AdminPanel token={token} />
+    </>
   );
 }
