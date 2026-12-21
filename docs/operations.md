@@ -2,12 +2,12 @@
 
 ## Runtime layout
 
-`render.yaml` defines the API, asynchronous ingestion worker, and PostgreSQL
-database. Deploy the Next.js demo separately on Vercel from the `frontend`
-directory. PostgreSQL is the relational source of truth and stores pgvector
-embeddings. API and worker share the same PostgreSQL and S3-compatible object
-store; the local filesystem adapter is development-only and refuses
-`ENVIRONMENT=production`.
+`render.yaml` defines the API (with the ingestion worker running in the same
+process for the free demo) and PostgreSQL database. Deploy the Next.js demo
+separately on Vercel from the `frontend` directory. PostgreSQL is the
+relational source of truth and stores pgvector embeddings. The API and its
+embedded worker share PostgreSQL and S3-compatible object storage; the local
+filesystem adapter is development-only and refuses `ENVIRONMENT=production`.
 
 The Blueprint is configuration only. It has not been applied to a Render
 account, and it does not prove an account, secrets, storage bucket, or
@@ -36,8 +36,8 @@ Dashboard. Required values include:
 
 The browser-facing `NEXT_PUBLIC_API_URL` is public configuration, not a
 secret. Keep all provider credentials, database URLs, storage credentials,
-and JWT verification settings on Render only. The API and worker should remain
-deployed from the Render Blueprint; Vercel hosts only the Next.js frontend.
+and JWT verification settings on Render only. Vercel hosts only the Next.js
+frontend.
 
 Use a dedicated bucket and credentials per environment. Grant only the
 required object read/write/delete permissions for the configured bucket and
@@ -46,13 +46,15 @@ on versioning where supported, and configure lifecycle/retention to match the
 institution's policy. Never place provider keys, private JWT signing keys, or
 bucket credentials in Git, browser code, or logs.
 
-The Blueprint uses free web/database plans for an initial demo, but those
-plans may sleep and the free Render Postgres database expires after 30 days;
-the ingestion worker uses the lowest listed always-on compute plan because
-Render does not offer a free background-worker plan. Select appropriate
-always-on web/database plans and verify current provider limits before a real
-deployment. Render's available PostgreSQL backups, retention, and recovery
-features depend on the selected plan.
+The Blueprint uses Render's free web and database plans for a limited demo.
+`RUN_INGESTION_WORKER=true` runs the queue consumer inside the API process, so
+no separately billed background worker is provisioned. The worker pauses
+whenever Render spins down the free web service; queued documents resume
+processing after the API wakes, so ingestion is not always-on. Render's free
+Postgres database expires after 30 days. This is not a production topology;
+use an always-on API and separate worker plus an appropriate database plan for
+production. Verify current provider limits and backup/recovery features before
+launch.
 
 ## Migrations and startup
 
@@ -64,8 +66,8 @@ an automatic downgrade as a production recovery procedure.
 Check:
 
 - `/health` for process liveness and `/ready` for database connectivity.
-- Render API/worker and Vercel frontend deployment logs for sanitized failure
-  codes and startup failures.
+- Render API and Vercel frontend deployment logs for sanitized failure codes
+  and startup failures.
 - `/api/v1/admin/documents`, `/api/v1/admin/queries`, and
   `/api/v1/admin/audit-events` for bounded, application-scoped operational
   summaries. These endpoints require an explicit database administrator

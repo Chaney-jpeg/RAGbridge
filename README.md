@@ -35,6 +35,7 @@ from root `.env` and environment variables:
 | Variable | Purpose |
 | --- | --- |
 | `APP_NAME`, `ENVIRONMENT`, `API_HOST`, `API_PORT` | API runtime configuration |
+| `RUN_INGESTION_WORKER` | Run the queue consumer in the API process; enabled by the free Render demo Blueprint |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL` | Local PostgreSQL and async API connection |
 | `NEXT_PUBLIC_API_URL`, `CORS_ORIGINS` | Frontend-to-API URL and browser CORS allowlist |
 | `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_PUBLIC_KEY_B64` | Trusted host token verification |
