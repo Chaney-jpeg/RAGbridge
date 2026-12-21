@@ -1,0 +1,99 @@
+services:
+  - type: web
+    name: ragbridge-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install uv && uv sync --frozen --no-dev
+    startCommand: uv run alembic upgrade head && uv run uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.16
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ragbridge-db
+          property: connectionString
+      - key: JWT_ISSUER
+        sync: false
+      - key: JWT_AUDIENCE
+        value: ragbridge
+      - key: JWT_PUBLIC_KEY_B64
+        sync: false
+      - key: DOCUMENT_STORAGE_BACKEND
+        value: s3
+      - key: DOCUMENT_STORAGE_BUCKET
+        sync: false
+      - key: DOCUMENT_STORAGE_REGION
+        sync: false
+      - key: DOCUMENT_STORAGE_ENDPOINT_URL
+        sync: false
+      - key: DOCUMENT_STORAGE_PREFIX
+        value: ragbridge
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: QUERY_HASH_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: MAX_UPLOAD_BYTES
+        value: "10485760"
+
+  - type: worker
+    name: ragbridge-ingestion-worker
+    runtime: python
+    plan: 0.5c-512mb
+    rootDir: backend
+    buildCommand: pip install uv && uv sync --frozen --no-dev
+    startCommand: uv run python -m app.modules.ingestion.worker
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.16
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ragbridge-db
+          property: connectionString
+      - key: DOCUMENT_STORAGE_BACKEND
+        value: s3
+      - key: DOCUMENT_STORAGE_BUCKET
+        sync: false
+      - key: DOCUMENT_STORAGE_REGION
+        sync: false
+      - key: DOCUMENT_STORAGE_ENDPOINT_URL
+        sync: false
+      - key: DOCUMENT_STORAGE_PREFIX
+        value: ragbridge
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+
+  - type: web
+    name: ragbridge-frontend
+    runtime: node
+    plan: free
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start -- --hostname 0.0.0.0 --port $PORT
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: NEXT_PUBLIC_API_URL
+        sync: false
+
+databases:
+  - name: ragbridge-db
+    databaseName: ragbridge
+    user: ragbridge
+    plan: free
+    postgresMajorVersion: "16"
