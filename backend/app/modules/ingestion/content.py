@@ -10,7 +10,7 @@ import tiktoken
 from docx import Document as DocxDocument
 
 PARSER_VERSION = "ragbridge-parser-v1"
-CHUNKING_VERSION = "token-700-overlap-100-v1"
+CHUNKING_VERSION = "token-700-overlap-100-v2"
 
 
 class IngestionFailure(Exception):
@@ -112,7 +112,8 @@ def chunk_segments(
         text = " ".join(segment.text.split())
         if not text:
             continue
-        segment_tokens = encoding.encode(text)
+        # Keep a break between segments so words at their edges are not joined.
+        segment_tokens = encoding.encode(f"\n{text}" if tokens else text)
         tokens.extend(segment_tokens)
         token_provenance.extend([segment.provenance] * len(segment_tokens))
 

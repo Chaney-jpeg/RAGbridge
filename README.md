@@ -20,6 +20,33 @@ remaining production verification.
 - Node.js 22.12 or newer and npm
 - Docker with the Compose plugin for local PostgreSQL/pgvector
 
+## Quick start on your own computer
+
+After installing the requirements below, from the repository root:
+
+```sh
+cp .env.example .env        # set GOOGLE_API_KEY and a database password
+docker compose up -d db
+cd backend
+uv sync --group dev
+uv run alembic upgrade head
+uv run python -m scripts.setup_demo   # creates a demo course and sign-in token
+RUN_INGESTION_WORKER=true uv run python -m app.run
+```
+
+In a second terminal:
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open <http://localhost:3000>, paste the token, add a document and ask a
+question. The token lasts 24 hours; run `setup_demo` again for a new one. The
+script refuses to run unless `ENVIRONMENT=local` and the database is on
+`localhost`. The demo private key stays in `.local/`, which Git ignores.
+
 ## Configure the environment
 
 From the repository root:
@@ -83,13 +110,12 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:3000>. Paste a host-issued bearer token; the UI keeps
-it in page memory only. Load authorized collections, upload a PDF/DOCX,
-refresh ingestion status, and ask a question to view backend-validated
-citations. The optional administrator view is available only to users with an
-explicit application-admin grant. API docs are at
-<http://localhost:8000/docs>; liveness and database readiness are
-`/health` and `/ready`.
+Open <http://localhost:3000> and paste a host-issued bearer token; the UI
+keeps it in page memory only. Choose a course, add a PDF/DOCX (status updates
+on its own) and ask a question to view backend-validated citations.
+Administrator tools work only for users with an explicit application-admin
+grant. API docs are at <http://localhost:8000/docs>; liveness and database
+readiness are `/health` and `/ready`.
 
 `DATABASE_URL` accepts the `postgresql://` and `postgres://` URL schemes
 supplied by managed Postgres and normalizes them to the async PostgreSQL

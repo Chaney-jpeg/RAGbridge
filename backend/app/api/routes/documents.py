@@ -5,7 +5,7 @@ import logging
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, File, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -32,7 +32,11 @@ from app.modules.ingestion.files import (
     read_upload,
     validate_upload,
 )
-from app.schemas.documents import DocumentAcceptedResponse, DocumentStatusResponse
+from app.schemas.documents import (
+    DocumentAcceptedResponse,
+    DocumentStatusResponse,
+    DocumentSummary,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1", tags=["documents"])
@@ -132,6 +136,44 @@ async def upload_document(
 
     response.headers["Location"] = f"/api/v1/documents/{document_id}/status"
     return DocumentAcceptedResponse(document_id=document_id, status=document.status)
+
+
+@router.get(
+    "/collections/{collection_id}/documents",
+    response_model=list[DocumentSummary],
+)
+async def list_collection_documents(
+    collection_id: uuid.UUID,
+    identity: CurrentIdentity,
+    session: DatabaseSession,
+    limit: Annotated[int, Query(ge=1, le=100)] = 100,
+) -> list[DocumentSummary]:
+    """List a readable collection's documents, newest first."""
+    collection = await get_authorized_collection(
+        session, identity, collection_id, CollectionPermission.READ
+    )
+    if collection is None:
+        raise HTTPException(status_code=404, detail="Collection not found.")
+    rows = await session.scalars(
+        select(Document)
+        .where(
+            Document.application_id == identity.application_id,
+            Document.collection_id == collection_id,
+        )
+        .order_by(Document.created_at.desc(), Document.id)
+        .limit(limit)
+    )
+    return [
+        DocumentSummary(
+            document_id=document.id,
+            filename=document.filename,
+            status=document.status,
+            failure_code=document.failure_code,
+            created_at=document.created_at,
+            updated_at=document.updated_at,
+        )
+        for document in rows
+    ]
 
 
 @router.get(

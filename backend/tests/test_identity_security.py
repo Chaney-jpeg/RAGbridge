@@ -929,3 +929,39 @@ async def test_query_rejects_client_supplied_identity_and_excessive_top_k(
 
     assert forged_identity.status_code == 422
     assert excessive_top_k.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_document_list_is_scoped_to_readable_collections(
+    client: httpx.AsyncClient,
+    rsa_keys: tuple[RSAPrivateKey, RSAPrivateKey, str],
+    seed_data: SeedData,
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    private_key, _, _ = rsa_keys
+    headers = bearer(create_token(private_key, seed_data.application_a.id, "student-42"))
+    async with session_factory() as session:
+        session.add(
+            Document(
+                application_id=seed_data.application_a.id,
+                collection_id=seed_data.viewer_collection.id,
+                filename="notes.pdf",
+                mime_type="application/pdf",
+                file_size=1,
+                storage_provider="local",
+                storage_key="unused",
+                checksum="0",
+                status=DocumentStatus.READY,
+            )
+        )
+        await session.commit()
+
+    allowed = await client.get(
+        f"/api/v1/collections/{seed_data.viewer_collection.id}/documents", headers=headers
+    )
+    hidden = await client.get(
+        f"/api/v1/collections/{seed_data.unassigned_collection.id}/documents", headers=headers
+    )
+
+    assert [item["filename"] for item in allowed.json()] == ["notes.pdf"]
+    assert hidden.status_code == 404
