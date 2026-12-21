@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     api_host: str = "127.0.0.1"
     api_port: int = 8000
     database_url: str = "postgresql+asyncpg://ragbridge:replace-me@localhost:5432/ragbridge"
+    run_ingestion_worker: bool = False
     jwt_issuer: str | None = None
     jwt_audience: str = "ragbridge"
     jwt_public_key_b64: str | None = None

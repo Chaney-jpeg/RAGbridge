@@ -1,7 +1,8 @@
 """FastAPI application entry point."""
 
+import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,13 +14,25 @@ from app.api.routes.health import router as health_router
 from app.api.routes.query import router as query_router
 from app.core.config import settings
 from app.core.database import close_database
+from app.modules.ingestion.worker import run_worker
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Dispose of database connections when the application shuts down."""
-    yield
-    await close_database()
+    worker_task = (
+        asyncio.create_task(run_worker(close_database_on_shutdown=False))
+        if settings.run_ingestion_worker
+        else None
+    )
+    try:
+        yield
+    finally:
+        if worker_task is not None:
+            worker_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await worker_task
+        await close_database()
 
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
