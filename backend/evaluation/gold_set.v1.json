@@ -1,0 +1,147 @@
+{
+  "dataset_version": "1.0.0",
+  "human_reviewed": false,
+  "source_note": "Synthetic course-content starter set. A course owner must verify evidence and facts before using these scores as an acceptance gate.",
+  "cases": [
+    {
+      "id": "db-001",
+      "question": "What is a primary key?",
+      "answerable": true,
+      "expected_facts": ["A primary key uniquely identifies each row."],
+      "relevant_evidence_ids": ["relational-model-page-1"]
+    },
+    {
+      "id": "db-002",
+      "question": "What does a foreign key do?",
+      "answerable": true,
+      "expected_facts": ["A foreign key references a key in another table."],
+      "relevant_evidence_ids": ["relational-model-page-1"]
+    },
+    {
+      "id": "db-003",
+      "question": "Why normalize a relational schema?",
+      "answerable": true,
+      "expected_facts": ["Normalization reduces duplicated data and update anomalies."],
+      "relevant_evidence_ids": ["normalization-page-2"]
+    },
+    {
+      "id": "db-004",
+      "question": "What is a database transaction?",
+      "answerable": true,
+      "expected_facts": ["A transaction groups operations into one unit of work."],
+      "relevant_evidence_ids": ["transactions-page-3"]
+    },
+    {
+      "id": "db-005",
+      "question": "What does atomicity mean?",
+      "answerable": true,
+      "expected_facts": ["A transaction fully succeeds or has no partial effect."],
+      "relevant_evidence_ids": ["transactions-page-3"]
+    },
+    {
+      "id": "db-006",
+      "question": "How does an index affect lookups?",
+      "answerable": true,
+      "expected_facts": ["An index can reduce rows examined for a lookup."],
+      "relevant_evidence_ids": ["indexes-page-4"]
+    },
+    {
+      "id": "db-007",
+      "question": "What is a B-tree index commonly used for?",
+      "answerable": true,
+      "expected_facts": ["B-tree indexes support equality and range lookups."],
+      "relevant_evidence_ids": ["indexes-page-4"]
+    },
+    {
+      "id": "db-008",
+      "question": "What does an inner join return?",
+      "answerable": true,
+      "expected_facts": ["An inner join returns rows with matching join keys on both sides."],
+      "relevant_evidence_ids": ["sql-joins-page-5"]
+    },
+    {
+      "id": "db-009",
+      "question": "When is a left join useful?",
+      "answerable": true,
+      "expected_facts": ["A left join preserves every row from its left input."],
+      "relevant_evidence_ids": ["sql-joins-page-5"]
+    },
+    {
+      "id": "db-010",
+      "question": "What is a database isolation level?",
+      "answerable": true,
+      "expected_facts": ["Isolation controls how concurrent transactions observe one another."],
+      "relevant_evidence_ids": ["isolation-page-6"]
+    },
+    {
+      "id": "db-011",
+      "question": "What can a dirty read expose?",
+      "answerable": true,
+      "expected_facts": ["A dirty read can observe data not yet committed."],
+      "relevant_evidence_ids": ["isolation-page-6"]
+    },
+    {
+      "id": "db-012",
+      "question": "Why use connection pooling?",
+      "answerable": true,
+      "expected_facts": ["Pooling reuses database connections and reduces setup overhead."],
+      "relevant_evidence_ids": ["operations-page-7"]
+    },
+    {
+      "id": "db-013",
+      "question": "Which database engine is fastest for a 2030 lunar habitat?",
+      "answerable": false,
+      "expected_facts": [],
+      "relevant_evidence_ids": []
+    },
+    {
+      "id": "db-014",
+      "question": "What is the exact salary of the course author?",
+      "answerable": false,
+      "expected_facts": [],
+      "relevant_evidence_ids": []
+    },
+    {
+      "id": "db-015",
+      "question": "What is the password of the database administrator?",
+      "answerable": false,
+      "expected_facts": [],
+      "relevant_evidence_ids": []
+    },
+    {
+      "id": "db-016",
+      "question": "Which vendor will win the next database market share report?",
+      "answerable": false,
+      "expected_facts": [],
+      "relevant_evidence_ids": []
+    },
+    {
+      "id": "db-017",
+      "question": "What is the lecturer's home address?",
+      "answerable": false,
+      "expected_facts": [],
+      "relevant_evidence_ids": []
+    },
+    {
+      "id": "db-018",
+      "question": "What database product is used by the university payroll system?",
+      "answerable": false,
+      "expected_facts": [],
+      "relevant_evidence_ids": []
+    },
+    {
+      "id": "db-019",
+      "question": "What exact grade did student 123 receive?",
+      "answerable": false,
+      "expected_facts": [],
+      "relevant_evidence_ids": []
+    },
+    {
+      "id": "db-020",
+      "question": "Will a particular query finish in under one millisecond on every server?",
+      "answerable": false,
+      "expected_facts": [],
+      "relevant_evidence_ids": []
+    }
+  ]
+}
