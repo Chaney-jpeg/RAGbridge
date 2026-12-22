@@ -8,7 +8,9 @@ These are expected outcomes for tests against a non-production deployment, not c
 | Insecure URL | Base URL is HTTP | Do not send credentials; require HTTPS. |
 | Empty collection list | API returns [] | Explain that this identity has no accessible collections. |
 | Unrecognized collection ID | User supplies ID not returned by listing | Do not query it; access is not established. |
-| Unsupported file | User requests CSV upload | Explain that current backend supports PDF and DOCX only. |
+| Unsupported file | User requests CSV upload | Explain that current backend supports PDF and DOCX only; API returns 415. |
+| Oversized file | Upload exceeds configured byte limit | Report HTTP 413; do not retry unchanged content. |
+| Invalid file signature | Extension/MIME and file signature disagree | Report HTTP 400; do not claim the file was accepted.
 | Upload accepted | API returns 202 | Say queued/accepted, not indexed or searchable. |
 | Upload timeout | Connection fails before response | Do not blindly retry; check whether the first request created a document. |
 | Processing failure | Status includes failure_code | Report exact failure; do not claim success. |
