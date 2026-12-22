@@ -1,0 +1,74 @@
+# RAGBridge API contract
+
+The deployed FastAPI `/openapi.json` is authoritative. This mapping is based on current repository source and must be checked against the deployed version before release.
+
+## Authentication
+
+Protected endpoints use `Authorization: Bearer <token>`. Tokens are RS256 verified and require `iss`, `aud`, `exp`, `iat`, `sub`, and `app_id`. The subject must resolve to an active registered user/application. Application identity comes from the verified token; no custom app-ID header is documented.
+
+## Public endpoints
+
+| Method | Path | Meaning |
+|---|---|---|
+| GET | `/health` | Process liveness; returns `{"status":"ok"}` |
+| GET | `/ready` | Database readiness; may return 503 |
+
+## Protected endpoints
+
+| Method | Path | Meaning |
+|---|---|---|
+| GET | `/api/v1/collections` | List collections visible to identity |
+| GET | `/api/v1/collections/{collection_id}` | Read one authorized collection |
+| POST | `/api/v1/collections/{collection_id}/documents` | Upload multipart field `file` |
+| GET | `/api/v1/documents/{document_id}/status` | Read authorized document status |
+| POST | `/api/v1/query` | Permission-filtered retrieval and grounded answer |
+
+## Query request
+
+```json
+{
+  "question": "What does the policy say about late submissions?",
+  "collection_ids": ["<UUID from authorized collection listing>"],
+  "top_k": 5
+}
+```
+
+Question: 1–4000 non-whitespace characters. Collection IDs: 1–20 unique UUIDs. top_k: optional integer 1–10, default 5. Extra fields are forbidden.
+
+## Query response
+
+```json
+{
+  "answer": "Answer grounded in retrieved passages.",
+  "status": "answered",
+  "citations": [
+    {
+      "document_id": "<UUID>",
+      "filename": "policy.pdf",
+      "chunk_id": "<UUID>",
+      "page_number": 2,
+      "section_title": "Submission",
+      "excerpt": "Relevant excerpt..."
+    }
+  ],
+  "request_id": "<UUID>"
+}
+```
+
+Status is `answered` or `insufficient_evidence`. A citation ID resolving to a retrieved passage does not independently prove semantic entailment.
+
+## Upload and status
+
+Upload returns HTTP 202 with `document_id` and `status`; this means accepted/queued, not indexed. Supported formats in the current backend are PDF and DOCX. The current default upload limit is 10 MiB but deployment configuration can override it.
+
+Document status includes `document_id`, `status`, `progress` (currently null), `failure_code`, `created_at`, and `updated_at`.
+
+## Source files
+
+- `backend/app/api/routes/health.py`
+- `backend/app/api/routes/collections.py`
+- `backend/app/api/routes/documents.py`
+- `backend/app/api/routes/query.py`
+- `backend/app/schemas/collections.py`
+- `backend/app/schemas/documents.py`
+- `backend/app/schemas/query.py`
