@@ -28,12 +28,14 @@ class PackageBuilderTests(unittest.TestCase):
         )
         (self.root / "README.md").write_text("# Readme\n", encoding="utf-8")
         (self.root / "package.json").write_text('{"name":"test"}\n', encoding="utf-8")
+        (self.root / "config.example.env").write_text("RAGBRIDGE_BASE_URL=https://example.test\n", encoding="utf-8")
         for name in ("api-contract.md", "behavior-tests.md", "validation-checklist.md"):
             (self.root / "references" / name).write_text("# Reference\n", encoding="utf-8")
         self.distributable = [
             Path("SKILL.md"),
             Path("README.md"),
             Path("package.json"),
+            Path("config.example.env"),
             Path("references/api-contract.md"),
             Path("references/behavior-tests.md"),
             Path("references/validation-checklist.md"),
