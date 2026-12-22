@@ -1,6 +1,24 @@
 ---
 name: ragbridge-knowledge-bridge
-description: Connect an AI agent to an existing RAGBridge deployment to list authorized collections, upload PDF or DOCX documents, track ingestion, and ask questions grounded in source material.
+description: Connect an AI agent to an existing RAGBridge deployment to discover authorized collections, upload PDF or DOCX documents, monitor ingestion, and answer questions grounded in source material.
+summary: Operate your existing RAGBridge knowledge base from an AI agent with permission-aware collection discovery, document ingestion, and cited answers.
+version: "0.1.0"
+tags:
+  - rag
+  - document-intelligence
+  - semantic-search
+  - developer-tools
+keywords:
+  - RAGBridge
+  - retrieval augmented generation
+  - document ingestion
+  - knowledge base
+  - semantic search
+  - grounded answers
+use_cases:
+  - Query an existing RAGBridge knowledge base from an AI agent.
+  - Upload PDF and DOCX files to an authorized collection and monitor ingestion.
+  - Retrieve source-cited answers while respecting application and collection permissions.
 ---
 
 # RAGBridge Knowledge Bridge
