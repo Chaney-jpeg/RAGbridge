@@ -37,12 +37,16 @@ jobs:
           from zipfile import ZipFile
 
           archive_path = Path("skills/ragbridge/dist/ragbridge-knowledge-bridge-v0.1.0.zip")
-          expected = {
+          expected_files = {
               "SKILL.md",
+              "README.md",
+              "package.json",
+              "config.example.env",
               "references/api-contract.md",
               "references/behavior-tests.md",
               "references/validation-checklist.md",
           }
+          expected = {f"ragbridge-knowledge-bridge/{name}" for name in expected_files}
           with ZipFile(archive_path) as archive:
               actual = set(archive.namelist())
               assert actual == expected, f"Unexpected ZIP contents: {actual}"
