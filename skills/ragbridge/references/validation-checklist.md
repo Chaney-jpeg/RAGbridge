@@ -1,19 +1,17 @@
 # Release validation checklist
 
 ## Agensi package rules verified from current docs
-- [ ] ZIP is under 50 MB for website upload.
-- [ ] ZIP contains one intended skill with a valid `SKILL.md` frontmatter block containing at least `name` and `description`.
-- [ ] Optional frontmatter listing fields are within limits: summary 300 characters, up to 10 tags, 10 keywords, and 8 use cases.
-- [ ] Package contains no more than 1,000 files and no bundled dependencies, caches, or unnecessary binaries.
-- [ ] Package is uploaded through the website dashboard for the 50 MB limit; agent-side submission has a stricter 5 MB / 100-file / text-only limit.
-- [ ] Listing form includes a plain-language summary, 3–6 verb-led capabilities, description, requirements/permissions, and honest limitations.
+- [ ] ZIP is under 50 MB and contains no more than 1,000 files.
+- [ ] ZIP contains one top-level folder named for the skill, with `SKILL.md` at that folder's root.
+- [ ] `SKILL.md` has valid YAML frontmatter with at least `name` and `description`; keep extra fields only when compatible with target agent parsers.
+- [ ] No bundled dependencies, caches, .git folders, unnecessary binaries, secrets, or customer documents.
+- [ ] Listing form includes a plain-language summary, 3–6 verb-led capabilities, description, compatibility/permissions, and honest limitations.
 - [ ] Creator Mode and a payout method are enabled before publishing a paid skill.
 
 ## Package-specific
-- [ ] ZIP has a single intended skill and a root-level `SKILL.md`.
-- [ ] Supporting relative file references resolve within the ZIP.
+- [ ] Supporting relative file references resolve within the skill folder.
 - [ ] README and listing claims match actual behavior.
-- [ ] No secrets, .env files, private keys, customer documents, caches, or .git data.
+- [ ] The ZIP includes only intended distributable files.
 
 ## API
 - [ ] Compare endpoint paths and schemas with deployed `/openapi.json`.
@@ -32,9 +30,10 @@
 - [ ] Upload timeout does not trigger blind duplicate retries.
 - [ ] Human reviewers assess answer correctness and citation entailment.
 - [ ] End-to-end tests run against a non-production deployment.
+- [ ] Test activation and behavior in at least two compatible agent runtimes where possible.
 
-## Release
+## Listing and release
 - [ ] Verify package preview in Agensi.
-- [ ] Confirm permissions, compatibility, known limitations, and listing copy.
-- [ ] Set the intended one-time price in the dashboard.
+- [ ] Fill the listing's summary, 3–6 "What it does" bullets, description, technical details, demo, compatibility, categories, tags/use cases, limitations, and FAQ.
+- [ ] Set the intended one-time price in the dashboard and connect an eligible payout method.
 - [ ] Submit only after owner review and explicit approval.
