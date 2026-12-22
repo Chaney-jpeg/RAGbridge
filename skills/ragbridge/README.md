@@ -1,50 +1,41 @@
 # RAGBridge Knowledge Bridge
 
 **Version:** 0.1.0  
-**Status:** Marketplace preparation draft; source-mapped, not yet live-tested or approved by Agensi.
+**Status:** Marketplace preparation draft. API paths are mapped from repository source but not yet live-tested.
 
-RAGBridge Knowledge Bridge is an agent skill for using an existing RAGBridge deployment. It helps an authorized user discover collections, upload supported documents, monitor ingestion, and ask evidence-grounded questions.
-
-## What this package does
-
-- Lists collections visible to the authenticated user.
-- Uploads PDF and DOCX documents to an authorized collection.
-- Checks the processing status of an uploaded document.
-- Sends questions to authorized collections and presents returned citations.
-- Handles authentication, authorization, insufficient-evidence, and dependency errors conservatively.
+RAGBridge Knowledge Bridge teaches an agent to operate an existing RAGBridge deployment: discover authorized collections, upload supported documents, monitor ingestion, and ask questions grounded in retrieved source material.
 
 ## Requirements
 
-- A deployed RAGBridge API.
-- HTTPS access to that API.
-- A host-issued RS256 bearer token configured securely in the agent runtime.
-- An agent runtime with an HTTP/API tool; file uploads additionally require multipart form-data support.
-- A registered active user and application in RAGBridge.
+- A separately deployed RAGBridge API.
+- HTTPS connectivity and a host-issued RS256 bearer token stored in the agent's secure settings.
+- An agent runtime with an HTTP/API tool; multipart form-data support is required for uploads.
+- A registered active application and user.
 
-This package does not include or host RAGBridge itself. It does not issue JWTs, provision users, configure PostgreSQL/pgvector, host files, or provide Google model credentials.
+This skill does not host RAGBridge, issue JWTs, provision users, or configure the database, storage, or AI providers.
 
 ## Package contents
 
-- `SKILL.md` — main instructions and security boundaries.
-- `package.json` — package metadata.
-- `config.example.env` — names of configuration settings only.
-- `references/api-contract.md` — current API contract mapped from repository routes and schemas.
-- `references/behavior-tests.md` — representative requests and near-miss cases.
-- `references/validation-checklist.md` — pre-release validation.
-- `LISTING.md` — proposed marketplace copy; edit to match tested behavior.
+- `SKILL.md` — agent workflow and safety boundaries.
+- `package.json` — local package metadata.
+- `config.example.env` — setting names only; no secrets.
+- `references/api-contract.md` — API route/schema mapping.
+- `references/behavior-tests.md` — expected behavior scenarios, not claimed test results.
+- `references/validation-checklist.md` — release checklist.
+- `LISTING.md` — proposed Agensi listing copy.
 
 ## Setup
 
-1. Deploy RAGBridge and configure its database, storage, and model providers as described in the repository root README.
-2. Configure the integrating host to issue RS256 bearer tokens with the required claims.
+1. Deploy and configure RAGBridge using the repository root README.
+2. Configure the integrating host to issue RS256 tokens with required claims.
 3. Store `RAGBRIDGE_BASE_URL` and `RAGBRIDGE_TOKEN` in the agent host's secret manager.
-4. Give the agent an HTTPS API tool capable of bearer authentication. For upload, it must support multipart form data.
-5. Test against a non-production application with multiple users and collection roles.
-6. Verify the deployed `/openapi.json` before relying on this repository-mapped contract.
+4. Provide HTTPS API access; upload additionally needs multipart form support.
+5. Test with a non-production application and identities with different collection roles.
+6. Compare the contract with the deployed `/openapi.json`.
 
-## Known limitations
+## Limitations
 
-- This is an instruction skill, not an executable Agensi-specific API connector. The connected agent must provide HTTP/API capabilities.
-- No live deployment, provider, database, storage, cross-agent compatibility, or end-to-end test has been completed for this package.
-- The current query validation checks that citations refer to retrieved passages; it does not prove semantic entailment. Evaluate answer and citation quality with human-reviewed examples.
-- OCR, malware scanning, and non-PDF/DOCX ingestion are outside the current documented workflow.
+- This is an instruction skill, not a custom executable connector. The target agent must supply API-call capabilities.
+- No live deployment, provider, database, storage, marketplace, or end-to-end test has been performed.
+- Citation IDs are validated against retrieved passages, but semantic entailment requires human evaluation.
+- The current backend accepts PDF/DOCX only. OCR and malware scanning are not part of this package's claims.
