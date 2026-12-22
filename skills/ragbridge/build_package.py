@@ -15,6 +15,7 @@ DISTRIBUTABLE = [
     Path("SKILL.md"),
     Path("README.md"),
     Path("package.json"),
+    Path("config.example.env"),
     Path("references/api-contract.md"),
     Path("references/behavior-tests.md"),
     Path("references/validation-checklist.md"),
