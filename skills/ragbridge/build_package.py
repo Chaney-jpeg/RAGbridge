@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a clean, portable ZIP containing the RAGBridge agent skill."""
+"""Validate and build the Agensi upload ZIP for this skill."""
 
 from __future__ import annotations
 
@@ -9,49 +9,54 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-OUTPUT_DIR = ROOT / "dist"
-REQUIRED = ("SKILL.md", "README.md", "LISTING.md")
-EXCLUDED_PARTS = {".git", "__pycache__", ".venv", "node_modules", "dist"}
+DEFAULT_OUTPUT = ROOT / "dist" / "ragbridge-knowledge-bridge-v0.1.0.zip"
+# Explicit allowlist: developer tooling and prompts must never ship to buyers.
+DISTRIBUTABLE = [
+    Path("SKILL.md"),
+    Path("references/api-contract.md"),
+    Path("references/behavior-tests.md"),
+    Path("references/validation-checklist.md"),
+]
 
 
 def validate() -> list[str]:
     errors: list[str] = []
-    for name in REQUIRED:
-        if not (ROOT / name).is_file():
-            errors.append(f"Missing required file: {name}")
+    skill_path = ROOT / "SKILL.md"
+    if not skill_path.is_file():
+        return ["Missing required SKILL.md at package root."]
 
-    skill = ROOT / "SKILL.md"
-    if skill.is_file():
-        content = skill.read_text(encoding="utf-8")
-        if not content.startswith("---\n"):
-            errors.append("SKILL.md must begin with YAML frontmatter.")
-        else:
-            match = re.match(r"^---\n(.*?)\n---\n", content, re.DOTALL)
-            if not match:
-                errors.append("SKILL.md frontmatter is not closed.")
-            else:
-                frontmatter = match.group(1)
-                if not re.search(r"(?m)^name:\s*\S+", frontmatter):
-                    errors.append("SKILL.md frontmatter is missing name.")
-                if not re.search(r"(?m)^description:\s*\S+", frontmatter):
-                    errors.append("SKILL.md frontmatter is missing description.")
+    content = skill_path.read_text(encoding="utf-8")
+    match = re.match(r"^---\n(.*?)\n---\n", content, re.DOTALL)
+    if not match:
+        errors.append("SKILL.md must start with valid YAML frontmatter.")
+    else:
+        frontmatter = match.group(1)
+        if not re.search(r"(?m)^name:\s*[a-z0-9][a-z0-9-]*\s*$", frontmatter):
+            errors.append("Frontmatter needs a lowercase hyphenated name.")
+        if not re.search(r"(?m)^description:\s*\S", frontmatter):
+            errors.append("Frontmatter needs a non-empty description.")
 
-    for md in ROOT.rglob("*.md"):
-        if any(part in EXCLUDED_PARTS for part in md.parts):
+    for relative in DISTRIBUTABLE[1:]:
+        if not (ROOT / relative).is_file():
+            errors.append(f"Missing required reference: {relative}")
+
+    for relative in DISTRIBUTABLE:
+        path = ROOT / relative
+        if not path.is_file():
             continue
-        text = md.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
         for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", text):
             if target.startswith(("https://", "http://", "#", "mailto:")):
                 continue
-            local = (md.parent / target.split("#", 1)[0]).resolve()
+            local = (path.parent / target.split("#", 1)[0]).resolve()
             if not local.exists():
-                errors.append(f"Broken relative link in {md.relative_to(ROOT)}: {target}")
+                errors.append(f"Broken relative link in {relative}: {target}")
     return errors
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, default=OUTPUT_DIR / "ragbridge-knowledge-bridge-v0.1.0.zip")
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
 
     errors = validate()
@@ -62,26 +67,27 @@ def main() -> int:
 
     output = args.output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
-    files = [
-        path for path in ROOT.rglob("*")
-        if path.is_file()
-        and not any(part in EXCLUDED_PARTS for part in path.parts)
-        and path != output
-        and path.suffix.lower() not in {".pyc"}
-    ]
-
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        for path in sorted(files):
-            archive.write(path, path.relative_to(ROOT))
+        for relative in DISTRIBUTABLE:
+            # Archive entries are rooted directly at SKILL.md, not nested in a
+            # repository folder; this matches a single-skill ZIP package.
+            archive.write(ROOT / relative, relative.as_posix())
 
     size = output.stat().st_size
     if size > 5 * 1024 * 1024:
         output.unlink(missing_ok=True)
-        print("ERROR: ZIP exceeds 5 MB.")
+        print("ERROR: ZIP exceeds 5 MiB.")
         return 1
 
+    with zipfile.ZipFile(output) as archive:
+        names = archive.namelist()
+        if "SKILL.md" not in names or any(name.startswith("ragbridge/") for name in names):
+            output.unlink(missing_ok=True)
+            print("ERROR: ZIP layout is not rooted at SKILL.md.")
+            return 1
+
     print(f"Built {output}")
-    print(f"Included {len(files)} files ({size} bytes).")
+    print(f"Included {len(DISTRIBUTABLE)} files; {size} bytes.")
     return 0
 
 
