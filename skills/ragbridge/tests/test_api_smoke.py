@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import sys
 import unittest
 from pathlib import Path
 
@@ -8,6 +9,7 @@ MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "api_smoke.py"
 SPEC = importlib.util.spec_from_file_location("ragbridge_api_smoke", MODULE_PATH)
 assert SPEC is not None and SPEC.loader is not None
 smoke = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = smoke
 SPEC.loader.exec_module(smoke)
 
 
