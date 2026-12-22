@@ -9,16 +9,15 @@ RAGBridge Knowledge Bridge teaches an agent to operate an existing RAGBridge dep
 
 - A separately deployed RAGBridge API.
 - HTTPS connectivity and a host-issued RS256 bearer token stored in the agent's secure settings.
-- An agent runtime with an HTTP/API tool; multipart form-data support is required for uploads.
+- An agent runtime with an HTTP/API request capability; multipart form-data support is required for uploads.
 - A registered active application and user.
 
-This skill does not host RAGBridge, issue JWTs, provision users, or configure the database, storage, or AI providers.
+This skill does not host RAGBridge, issue JWTs, provision users, or configure the database, storage, or AI providers. The skill runs inside the buyer's agent; it does not execute on Agensi's servers.
 
 ## Package contents
 
 - `SKILL.md` — agent workflow and safety boundaries.
 - `README.md` — setup and limitations.
-- `package.json` — package metadata.
 - `config.example.env` — setting names only; no secrets.
 - `references/api-contract.md` — API route/schema mapping.
 - `references/behavior-tests.md` — expected behavior scenarios, not claimed test results.
@@ -28,8 +27,8 @@ This skill does not host RAGBridge, issue JWTs, provision users, or configure th
 
 1. Deploy and configure RAGBridge using the repository root README.
 2. Configure the integrating host to issue RS256 tokens with required claims.
-3. Store `RAGBRIDGE_BASE_URL` and `RAGBRIDGE_TOKEN` in the agent host's secret manager.
-4. Provide HTTPS API access; upload additionally needs multipart form support.
+3. Store `RAGBRIDGE_BASE_URL` and `RAGBRIDGE_TOKEN` in the agent host's secure configuration.
+4. Provide HTTPS API request access; uploads additionally need multipart form support.
 5. Test with a non-production application and identities with different collection roles.
 6. Compare the contract with the deployed `/openapi.json`.
 
