@@ -75,11 +75,14 @@ Constraints: question 1–4000 non-whitespace characters; 1–20 unique collecti
 
 ## Error handling
 
-- 401: token missing/invalid/expired. Ask the operator to configure a valid host-issued token.
+- 400: upload filename, content type, or file signature is invalid; explain the validation error without retrying unchanged content.
+- 401: bearer token missing or invalid/expired. Ask the operator to configure a valid host-issued token.
 - 403: identity is not registered for an active application; ask the application administrator to provision it.
 - 404: resource missing or inaccessible; do not reveal whether another tenant owns it.
-- 422: correct the documented request fields.
-- 503: required database/provider/storage dependency unavailable; report operation failure.
+- 413: uploaded file exceeds the configured size limit.
+- 415: file extension is unsupported; only PDF and DOCX are accepted.
+- 422: request validation failed; correct the documented request fields.
+- 503: identity verification configuration, database, storage, embedding, or generation dependency is unavailable; report operation failure.
 - Network timeout: do not claim success. For uploads, check before retrying.
 
 ## Output contract
