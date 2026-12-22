@@ -72,3 +72,15 @@ Document status includes `document_id`, `status`, `progress` (currently null), `
 - `backend/app/schemas/collections.py`
 - `backend/app/schemas/documents.py`
 - `backend/app/schemas/query.py`
+
+
+## Relevant HTTP errors
+
+- 400: invalid filename or file content/type mismatch.
+- 401: missing or invalid bearer token.
+- 403: verified identity does not resolve to an active application/user.
+- 404: collection/document missing or inaccessible; query returns a generic not-found response if any requested collection is unauthorized.
+- 413: upload exceeds the configured byte limit (default 10 MiB).
+- 415: unsupported file extension; only PDF and DOCX are accepted.
+- 422: request/schema validation error.
+- 503: identity verifier configuration, storage, embedding, or generation dependency unavailable, or document queue persistence failed.
