@@ -14,7 +14,6 @@ DEFAULT_OUTPUT = ROOT / "dist" / "ragbridge-knowledge-bridge-v0.1.0.zip"
 DISTRIBUTABLE = [
     Path("SKILL.md"),
     Path("README.md"),
-    Path("package.json"),
     Path("config.example.env"),
     Path("references/api-contract.md"),
     Path("references/behavior-tests.md"),
@@ -27,8 +26,8 @@ MAX_FILES = 1000
 def validate() -> list[str]:
     errors: list[str] = []
     skill_path = ROOT / "SKILL.md"
-    if not skill_path.is_file():
-        return ["Missing required SKILL.md at skill root."]
+    if not skill_path.is_file() or skill_path.is_symlink():
+        return ["Missing required regular SKILL.md at skill root."]
 
     content = skill_path.read_text(encoding="utf-8")
     match = re.match(r"^---\n(.*?)\n---\n", content, re.DOTALL)
@@ -45,15 +44,22 @@ def validate() -> list[str]:
             errors.append("Frontmatter description exceeds 1024 characters.")
 
     for relative in DISTRIBUTABLE:
-        if not (ROOT / relative).is_file():
+        path = ROOT / relative
+        if path.is_symlink():
+            errors.append(f"Symlinks are not allowed in the package: {relative}")
+        elif not path.is_file():
             errors.append(f"Missing required distributable file: {relative}")
 
     root = ROOT.resolve()
     for relative in DISTRIBUTABLE:
         path = ROOT / relative
-        if not path.is_file():
+        if not path.is_file() or path.is_symlink():
             continue
-        text = path.read_text(encoding="utf-8")
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            errors.append(f"Distributable files must be UTF-8 text: {relative}")
+            continue
         for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", text):
             if target.startswith(("https://", "http://", "#", "mailto:")):
                 continue
