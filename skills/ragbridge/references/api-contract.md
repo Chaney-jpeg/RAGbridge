@@ -17,11 +17,11 @@ Protected endpoints use `Authorization: Bearer <token>`. Tokens are RS256 verifi
 
 | Method | Path | Meaning |
 |---|---|---|
-| GET | `/api/v1/collections` | List collections visible to identity |
+| GET | `/api/v1/collections` | List collections the identity can read (viewer, contributor, manager, or application administrator) |
 | GET | `/api/v1/collections/{collection_id}` | Read one authorized collection |
-| POST | `/api/v1/collections/{collection_id}/documents` | Upload multipart field `file` |
-| GET | `/api/v1/documents/{document_id}/status` | Read authorized document status |
-| POST | `/api/v1/query` | Permission-filtered retrieval and grounded answer |
+| POST | `/api/v1/collections/{collection_id}/documents` | Upload multipart field `file`; requires contribute/manager role or application administrator |
+| GET | `/api/v1/documents/{document_id}/status` | Read authorized document status; requires read role or application administrator |
+| POST | `/api/v1/query` | Permission-filtered retrieval and grounded answer; requires read role on every requested collection |
 
 ## Query request
 
@@ -84,3 +84,6 @@ Document status includes `document_id`, `status`, `progress` (currently null), `
 - 415: unsupported file extension; only PDF and DOCX are accepted.
 - 422: request/schema validation error.
 - 503: identity verifier configuration, storage, embedding, or generation dependency unavailable, or document queue persistence failed.
+
+
+Collection listing exposes only collections the identity can read; it does not return the membership role. The upload endpoint separately enforces contribute/manager permission. There is no documented read-only permission-inspection endpoint in the current API.
