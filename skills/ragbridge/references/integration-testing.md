@@ -51,6 +51,14 @@ python skills/ragbridge/scripts/api_smoke.py --expect-auth-failure
 
 The authenticated collection request is expected to return 401. Restore a valid token before running the remaining checks.
 
+For a validly signed token whose subject is not registered to an active application/user, use the host's test issuer to create that identity and run:
+
+```bash
+python skills/ragbridge/scripts/api_smoke.py --expect-identity-denied
+```
+
+The authenticated collection request is expected to return 403.
+
 ## 3. Test viewer versus contributor permissions
 
 Use two separate test identities. A viewer must be able to list the test collection but must not be able to upload. A contributor should be allowed to upload.
