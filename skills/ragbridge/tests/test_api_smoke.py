@@ -32,6 +32,45 @@ class ApiSmokeHarnessTests(unittest.TestCase):
         with self.assertRaises(smoke.SmokeTestError):
             smoke.validate_base_url("https://api.example.test?token=secret")
 
+    def test_invalid_port_is_rejected(self) -> None:
+        with self.assertRaises(smoke.SmokeTestError):
+            smoke.validate_base_url("https://api.example.test:not-a-port")
+
+    def test_bearer_token_is_sent_only_in_authorization_header(self) -> None:
+        class FakeResponse:
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return None
+
+            def read(self):
+                return b'{"status":"ok"}'
+
+        class CaptureOpener:
+            request = None
+
+            def open(self, request, timeout):
+                self.request = request
+                return FakeResponse()
+
+        client = smoke.ApiClient("https://api.example.test", "test-secret")
+        capture = CaptureOpener()
+        client.opener = capture
+        response = client.request("/health")
+        self.assertEqual(response.status, 200)
+        self.assertNotIn("test-secret", capture.request.full_url)
+        self.assertEqual(capture.request.get_header("Authorization"), "Bearer test-secret")
+
+    def test_redirects_are_not_followed(self) -> None:
+        handler = smoke.NoRedirectHandler()
+        request = smoke.Request("https://api.example.test")
+        self.assertIsNone(handler.redirect_request(
+            request, None, 302, "Found", {}, "https://other.example.test"
+        ))
+
     def test_multipart_contains_expected_field_and_payload(self) -> None:
         payload, content_type = smoke.make_multipart(
             "file", "fixture.pdf", "application/pdf", b"%PDF-test"
