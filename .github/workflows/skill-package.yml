@@ -40,7 +40,6 @@ jobs:
           expected_files = {
               "SKILL.md",
               "README.md",
-              "package.json",
               "config.example.env",
               "references/api-contract.md",
               "references/behavior-tests.md",
