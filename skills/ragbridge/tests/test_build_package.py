@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+import importlib.util
+import io
+import sys
+import tempfile
+import unittest
+import zipfile
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "build_package.py"
+SPEC = importlib.util.spec_from_file_location("ragbridge_build_package", MODULE_PATH)
+assert SPEC is not None and SPEC.loader is not None
+builder = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(builder)
+
+
+class PackageBuilderTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp_dir.name)
+        (self.root / "references").mkdir()
+        (self.root / "SKILL.md").write_text(
+            "---\nname: ragbridge-test\ndescription: Test skill.\n---\n\n# Test\n",
+            encoding="utf-8",
+        )
+        for name in ("api-contract.md", "behavior-tests.md", "validation-checklist.md"):
+            (self.root / "references" / name).write_text("# Reference\n", encoding="utf-8")
+        self.distributable = [
+            Path("SKILL.md"),
+            Path("references/api-contract.md"),
+            Path("references/behavior-tests.md"),
+            Path("references/validation-checklist.md"),
+        ]
+        self.root_patch = patch.object(builder, "ROOT", self.root)
+        self.files_patch = patch.object(builder, "DISTRIBUTABLE", self.distributable)
+        self.root_patch.start()
+        self.files_patch.start()
+
+    def tearDown(self) -> None:
+        self.files_patch.stop()
+        self.root_patch.stop()
+        self.temp_dir.cleanup()
+
+    def test_valid_package_passes_validation(self) -> None:
+        self.assertEqual(builder.validate(), [])
+
+    def test_invalid_frontmatter_is_rejected(self) -> None:
+        (self.root / "SKILL.md").write_text("# Missing frontmatter\n", encoding="utf-8")
+        self.assertTrue(any("frontmatter" in error.lower() for error in builder.validate()))
+
+    def test_missing_reference_is_reported(self) -> None:
+        (self.root / "references" / "behavior-tests.md").unlink()
+        self.assertTrue(any("behavior-tests.md" in error for error in builder.validate()))
+
+    def test_broken_relative_link_is_reported(self) -> None:
+        (self.root / "SKILL.md").write_text(
+            "---\nname: ragbridge-test\ndescription: Test skill.\n---\n\n[missing](references/nope.md)\n",
+            encoding="utf-8",
+        )
+        self.assertTrue(any("Broken relative link" in error for error in builder.validate()))
+
+    def test_build_creates_only_allowlisted_files_at_package_root(self) -> None:
+        output = self.root / "dist" / "skill.zip"
+        (self.root / "COPILOT_FINAL_PROMPT.md").write_text("do not ship", encoding="utf-8")
+        with patch.object(sys, "argv", ["build_package.py", "--output", str(output)]):
+            with redirect_stdout(io.StringIO()):
+                exit_code = builder.main()
+        self.assertEqual(exit_code, 0)
+        with zipfile.ZipFile(output) as archive:
+            self.assertEqual(archive.namelist(), [path.as_posix() for path in self.distributable])
+            self.assertIsNone(archive.testzip())
+            self.assertNotIn("COPILOT_FINAL_PROMPT.md", archive.namelist())
+
+
+if __name__ == "__main__":
+    unittest.main()
