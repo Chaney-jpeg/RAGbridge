@@ -27,14 +27,12 @@ class PackageBuilderTests(unittest.TestCase):
             encoding="utf-8",
         )
         (self.root / "README.md").write_text("# Readme\n", encoding="utf-8")
-        (self.root / "package.json").write_text('{"name":"test"}\n', encoding="utf-8")
         (self.root / "config.example.env").write_text("RAGBRIDGE_BASE_URL=https://example.test\n", encoding="utf-8")
         for name in ("api-contract.md", "behavior-tests.md", "validation-checklist.md"):
             (self.root / "references" / name).write_text("# Reference\n", encoding="utf-8")
         self.distributable = [
             Path("SKILL.md"),
             Path("README.md"),
-            Path("package.json"),
             Path("config.example.env"),
             Path("references/api-contract.md"),
             Path("references/behavior-tests.md"),
@@ -74,6 +72,13 @@ class PackageBuilderTests(unittest.TestCase):
             encoding="utf-8",
         )
         self.assertTrue(any("escapes skill folder" in error for error in builder.validate()))
+
+    def test_symlink_is_rejected(self) -> None:
+        target = self.root / "outside.md"
+        target.write_text("not package content", encoding="utf-8")
+        (self.root / "README.md").unlink()
+        (self.root / "README.md").symlink_to(target)
+        self.assertTrue(any("Symlinks are not allowed" in error for error in builder.validate()))
 
     def test_build_creates_single_top_level_skill_folder(self) -> None:
         output = self.root / "dist" / "skill.zip"
