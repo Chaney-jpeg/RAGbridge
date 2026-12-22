@@ -1,0 +1,6 @@
+{
+  "name": "ragbridge-knowledge-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agent skill for permission-aware interaction with an existing RAGBridge API"
+}

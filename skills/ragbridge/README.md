@@ -1,31 +1,40 @@
-# RAGBridge Agent Skill
+# RAGBridge Knowledge Bridge
 
 **Version:** 0.1.0  
-**Status:** Integration draft; API paths checked against repository source, not yet live-tested or validated by Agensi.
+**Status:** Marketplace preparation draft. API paths are mapped from repository source but not yet live-tested.
 
-RAGBridge lets an existing application provide permission-scoped document ingestion, semantic retrieval, and evidence-grounded answers without replacing its application architecture.
+RAGBridge Knowledge Bridge teaches an agent to operate an existing RAGBridge deployment: discover authorized collections, upload supported documents, monitor ingestion, and ask questions grounded in retrieved source material.
 
-This directory contains agent instructions for a client that calls a separately deployed RAGBridge API. It is not the backend service itself.
+## Requirements
 
-## Contents
+- A separately deployed RAGBridge API.
+- HTTPS connectivity and a host-issued RS256 bearer token stored in the agent's secure settings.
+- An agent runtime with an HTTP/API request capability; multipart form-data support is required for uploads.
+- A registered active application and user.
 
-- `SKILL.md` — agent behavior, security requirements, and current API operations.
-- `config.example.env` — configuration variable names only; no secrets.
-- `docs/validation-checklist.md` — release and security validation.
-- `docs/api-contract.md` — API contract summary mapped from current FastAPI routes and Pydantic schemas.
+This skill does not host RAGBridge, issue JWTs, provision users, or configure the database, storage, or AI providers. The skill runs inside the buyer's agent; it does not execute on Agensi's servers.
+
+## Package contents
+
+- `SKILL.md` — agent workflow and safety boundaries.
+- `README.md` — setup and limitations.
+- `config.example.env` — setting names only; no secrets.
+- `references/api-contract.md` — API route/schema mapping.
+- `references/behavior-tests.md` — expected behavior scenarios, not claimed test results.
+- `references/validation-checklist.md` — release checklist.
 
 ## Setup
 
-1. Deploy RAGBridge and configure PostgreSQL/pgvector, object storage, and Google provider credentials as described in the repository root README.
-2. Configure the integrating host to issue RS256 bearer tokens with the required claims.
-3. Set `RAGBRIDGE_BASE_URL` and `RAGBRIDGE_TOKEN` in the agent host's secret manager.
-4. Implement HTTP tool calls using the paths and schemas in `SKILL.md` / `docs/api-contract.md`.
-5. Test with a non-production application and users with different collection roles.
-6. Confirm the target marketplace's exact package manifest, tool schema, and submission requirements before listing.
+1. Deploy and configure RAGBridge using the repository root README.
+2. Configure the integrating host to issue RS256 tokens with required claims.
+3. Store `RAGBRIDGE_BASE_URL` and `RAGBRIDGE_TOKEN` in the agent host's secure configuration.
+4. Provide HTTPS API request access; uploads additionally need multipart form support.
+5. Test with a non-production application and identities with different collection roles.
+6. Compare the contract with the deployed `/openapi.json`.
 
-## Important limitations
+## Limitations
 
-- The current API uses host-issued JWT identity; this skill does not provision identities or issue tokens.
-- The current repository does not contain an Agensi-specific tool adapter.
-- The query API validates that citation IDs refer to retrieved passages, but that alone does not establish semantic entailment. Human evaluation is still required.
-- Live provider, storage, database, deployment, and marketplace acceptance tests have not been performed as part of this package creation.
+- This is an instruction skill, not a custom executable connector. The target agent must supply API-call capabilities.
+- No live deployment, provider, database, storage, marketplace, or end-to-end test has been performed.
+- Citation IDs are validated against retrieved passages, but semantic entailment requires human evaluation.
+- The current backend accepts PDF/DOCX only. OCR and malware scanning are not part of this package's claims.
