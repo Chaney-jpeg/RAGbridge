@@ -2,8 +2,8 @@
 
 **Version:** 0.1.0  
 **Branch:** `skill/agensi-v0.1.0`  
-**Package test commit:** `82c6ea0f4ad9ab51b1e744c2684a938082e6e15e`  
-**GitHub Actions:** [Run 51115750067 — success](https://github.com/Chaney-jpeg/RAGbridge/actions/runs/51115750067)  
+**Package test commit:** `9d7ba96c1b7749a18eda21ed4909b118919fd539`  
+**GitHub Actions:** [Run 51115777392 — success](https://github.com/Chaney-jpeg/RAGbridge/actions/runs/51115777392)  
 **Report updated:** 2026-12-22
 
 ## Result
@@ -14,7 +14,7 @@ This is a **package/tooling validation pass**, not a live RAGBridge integration 
 
 ## Automated test results
 
-GitHub Actions run [51115750067](https://github.com/Chaney-jpeg/RAGbridge/actions/runs/51115750067) completed successfully.
+GitHub Actions run [51115777392](https://github.com/Chaney-jpeg/RAGbridge/actions/runs/51115777392) completed successfully.
 
 | Test group | Result |
 |---|---|
@@ -32,7 +32,7 @@ The smoke-harness unit tests cover HTTPS-only base URL validation, rejecting emb
 
 Artifact: `ragbridge-knowledge-bridge-v0.1.0.zip`  
 Inner ZIP size: 8,902 bytes  
-Inner ZIP SHA-256: `81f1a63b2aa29ad9eef7a72470e57c7fa32cea352b0874d16880452d24ea4eaa`
+Inner ZIP SHA-256: `3abbd819ea3336eb2ea8bf9b838945d84b8a99bc7953e18230be1d9dbaddc74b`
 
 The archive contains exactly one top-level folder and six intended files:
 
