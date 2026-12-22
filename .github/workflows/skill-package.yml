@@ -1,0 +1,57 @@
+name: RAGBridge skill package
+
+on:
+  push:
+    branches:
+      - "skill/**"
+    paths:
+      - "skills/ragbridge/**"
+      - ".github/workflows/skill-package.yml"
+  pull_request:
+    paths:
+      - "skills/ragbridge/**"
+      - ".github/workflows/skill-package.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run package builder tests
+        run: python -m unittest discover -s skills/ragbridge/tests -v
+      - name: Build distributable ZIP
+        run: python skills/ragbridge/build_package.py
+      - name: Verify ZIP integrity and contents
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          archive_path = Path("skills/ragbridge/dist/ragbridge-knowledge-bridge-v0.1.0.zip")
+          expected = {
+              "SKILL.md",
+              "references/api-contract.md",
+              "references/behavior-tests.md",
+              "references/validation-checklist.md",
+          }
+          with ZipFile(archive_path) as archive:
+              actual = set(archive.namelist())
+              assert actual == expected, f"Unexpected ZIP contents: {actual}"
+              assert archive.testzip() is None, "ZIP integrity check failed"
+          print(f"Verified {archive_path} ({archive_path.stat().st_size} bytes)")
+          PY
+      - name: Upload distributable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ragbridge-knowledge-bridge-v0.1.0
+          path: skills/ragbridge/dist/ragbridge-knowledge-bridge-v0.1.0.zip
+          if-no-files-found: error
