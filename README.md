@@ -108,6 +108,8 @@ manager only with a verified course assignment; viewers require explicit
 sharing. Application administrators are explicitly provisioned by a trusted
 operator in `application_administrators`; an LMS role label by itself never
 grants global access. See [`docs/kca-lms-demo.md`](docs/kca-lms-demo.md).
+That guide also documents the opt-in, read-only Render demo fixture and the
+local RS256 bearer-token helper.
 
 Application-wide administrators can view bounded recent ingestion,
 query, and audit summaries. Query telemetry stores no raw questions or

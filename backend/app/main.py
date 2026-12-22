@@ -14,6 +14,7 @@ from app.api.routes.health import router as health_router
 from app.api.routes.query import router as query_router
 from app.core.config import settings
 from app.core.database import close_database
+from app.modules.demo.fixtures import seed_demo_fixtures
 from app.modules.ingestion.worker import run_worker
 
 
@@ -30,6 +31,8 @@ def configured_cors_origins(value: str) -> list[str]:
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Run the optional co-hosted free-tier worker and dispose shared connections."""
     try:
+        if settings.demo_fixtures_enabled:
+            await seed_demo_fixtures()
         if settings.run_ingestion_worker_in_api:
             async with asyncio.TaskGroup() as task_group:
                 worker_task = task_group.create_task(

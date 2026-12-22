@@ -102,3 +102,28 @@ async def test_embedded_worker_starts_and_is_cancelled_with_api_lifespan(
 
     assert stopped.is_set()
     assert database_closed.is_set()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("enabled", [False, True])
+async def test_demo_fixtures_are_seeded_only_when_enabled(
+    enabled: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seeded = False
+
+    async def fake_seed_demo_fixtures() -> None:
+        nonlocal seeded
+        seeded = True
+
+    async def fake_close_database() -> None:
+        return None
+
+    monkeypatch.setattr(main_module.settings, "demo_fixtures_enabled", enabled)
+    monkeypatch.setattr(main_module.settings, "run_ingestion_worker_in_api", False)
+    monkeypatch.setattr(main_module, "seed_demo_fixtures", fake_seed_demo_fixtures)
+    monkeypatch.setattr(main_module, "close_database", fake_close_database)
+
+    async with main_module.lifespan(app):
+        pass
+
+    assert seeded is enabled

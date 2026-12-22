@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     document_storage_endpoint_url: str | None = None
     document_storage_prefix: str = ""
     run_ingestion_worker_in_api: bool = False
+    demo_fixtures_enabled: bool = False
     max_upload_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
     google_api_key: str | None = None
     google_embedding_model: str = "gemini-embedding-001"

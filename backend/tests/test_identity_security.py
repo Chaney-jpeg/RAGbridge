@@ -44,6 +44,15 @@ from app.modules.auth.policy import (
     CollectionPermission,
     get_authorized_collection,
 )
+from app.modules.demo.fixtures import (
+    DEMO_APPLICATION_ID,
+    DEMO_APPLICATION_SLUG,
+    DEMO_COLLECTION_ID,
+    DEMO_COURSE_REFERENCE,
+    DEMO_EXTERNAL_SUBJECT,
+    DEMO_USER_ID,
+    seed_demo_fixtures,
+)
 from app.modules.query.generation import EvidencePassage, ModelAnswer
 from app.modules.query.retrieval import RetrievedChunk
 
@@ -929,3 +938,75 @@ async def test_query_rejects_client_supplied_identity_and_excessive_top_k(
 
     assert forged_identity.status_code == 422
     assert excessive_top_k.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_demo_seed_is_idempotent_and_uses_normal_read_only_authorization(
+    client: httpx.AsyncClient,
+    session_factory: async_sessionmaker[AsyncSession],
+    rsa_keys: tuple[RSAPrivateKey, RSAPrivateKey, str],
+) -> None:
+    await seed_demo_fixtures(session_factory)
+    await seed_demo_fixtures(session_factory)
+
+    async with session_factory() as session:
+        application = await session.get(Application, DEMO_APPLICATION_ID)
+        user = await session.get(User, DEMO_USER_ID)
+        collection = await session.get(Collection, DEMO_COLLECTION_ID)
+        membership = await session.get(
+            CollectionMembership,
+            {"collection_id": DEMO_COLLECTION_ID, "user_id": DEMO_USER_ID},
+        )
+        admin = await session.scalar(
+            select(ApplicationAdministrator).where(
+                ApplicationAdministrator.application_id == DEMO_APPLICATION_ID,
+                ApplicationAdministrator.user_id == DEMO_USER_ID,
+            )
+        )
+
+    assert application is not None and application.slug == DEMO_APPLICATION_SLUG
+    assert user is not None and user.external_subject_id == DEMO_EXTERNAL_SUBJECT
+    assert collection is not None and collection.external_reference == DEMO_COURSE_REFERENCE
+    assert membership is not None and membership.role == MembershipRole.VIEWER
+    assert admin is None
+
+    private_key, _, _ = rsa_keys
+    token = create_token(private_key, DEMO_APPLICATION_ID, DEMO_EXTERNAL_SUBJECT)
+    headers = bearer(token)
+    collection_response = await client.get(
+        f"/api/v1/collections/{DEMO_COLLECTION_ID}",
+        headers=headers,
+    )
+    upload_response = await client.post(
+        f"/api/v1/collections/{DEMO_COLLECTION_ID}/documents",
+        headers=headers,
+        files={"file": ("demo.pdf", b"%PDF-1.7\n", "application/pdf")},
+    )
+
+    assert collection_response.status_code == 200
+    assert upload_response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_demo_seed_does_not_overwrite_existing_membership(
+    session_factory: async_sessionmaker[AsyncSession],
+) -> None:
+    await seed_demo_fixtures(session_factory)
+    async with session_factory() as session:
+        membership = await session.get(
+            CollectionMembership,
+            {"collection_id": DEMO_COLLECTION_ID, "user_id": DEMO_USER_ID},
+        )
+        assert membership is not None
+        membership.role = MembershipRole.MANAGER
+        await session.commit()
+
+    with pytest.raises(RuntimeError, match="conflicts with an existing grant"):
+        await seed_demo_fixtures(session_factory)
+
+    async with session_factory() as session:
+        membership = await session.get(
+            CollectionMembership,
+            {"collection_id": DEMO_COLLECTION_ID, "user_id": DEMO_USER_ID},
+        )
+        assert membership is not None and membership.role == MembershipRole.MANAGER
