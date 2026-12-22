@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import mimetypes
 import os
 import sys
 import time
@@ -49,7 +48,11 @@ def validate_base_url(value: str) -> str:
         raise SmokeTestError("RAGBridge base URL must be an HTTPS URL with a hostname.")
     if parsed.username or parsed.password or parsed.query or parsed.fragment:
         raise SmokeTestError("Base URL must not contain credentials, a query string, or a fragment.")
-    if parsed.port is not None and not (1 <= parsed.port <= 65535):
+    try:
+        port = parsed.port
+    except ValueError as error:
+        raise SmokeTestError("Base URL contains an invalid port.") from error
+    if port is not None and not (1 <= port <= 65535):
         raise SmokeTestError("Base URL contains an invalid port.")
     return urlunsplit((parsed.scheme, parsed.netloc, parsed.path.rstrip("/"), "", ""))
 
@@ -156,9 +159,11 @@ def run(args: argparse.Namespace) -> int:
         return 1 if failures else 2
 
     collections_response = client.request("/api/v1/collections")
-    if args.expect_auth_failure:
-        check("Invalid/expired token rejected", collections_response.status == 401,
-              f"HTTP {collections_response.status}; expected HTTP 401.")
+    if args.expect_auth_failure or args.expect_identity_denied:
+        expected_status = 401 if args.expect_auth_failure else 403
+        label = "Invalid/expired token rejected" if expected_status == 401 else "Unregistered identity rejected"
+        check(label, collections_response.status == expected_status,
+              f"HTTP {collections_response.status}; expected HTTP {expected_status}.")
         return 1 if failures else 0
 
     check("Bearer token accepted", collections_response.status == 200 and isinstance(collections_response.payload, list),
@@ -294,8 +299,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", help="HTTPS API origin; otherwise RAGBRIDGE_BASE_URL is used.")
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT)
-    parser.add_argument("--expect-auth-failure", action="store_true",
-                        help="Expect the configured token to be rejected with HTTP 401.")
+    auth_expect = parser.add_mutually_exclusive_group()
+    auth_expect.add_argument("--expect-auth-failure", action="store_true",
+                             help="Expect an invalid/expired configured token to return HTTP 401.")
+    auth_expect.add_argument("--expect-identity-denied", action="store_true",
+                             help="Expect a validly signed but unregistered identity to return HTTP 403.")
     parser.add_argument("--collection-id", help="Explicit collection UUID for optional query/upload checks.")
     parser.add_argument("--allow-query", action="store_true",
                         help="Explicitly permit a model-backed query (may incur provider costs).")
