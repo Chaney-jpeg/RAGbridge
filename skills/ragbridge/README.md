@@ -17,12 +17,12 @@ This skill does not host RAGBridge, issue JWTs, provision users, or configure th
 ## Package contents
 
 - `SKILL.md` — agent workflow and safety boundaries.
-- `package.json` — local package metadata.
+- `README.md` — setup and limitations.
+- `package.json` — package metadata.
 - `config.example.env` — setting names only; no secrets.
 - `references/api-contract.md` — API route/schema mapping.
 - `references/behavior-tests.md` — expected behavior scenarios, not claimed test results.
 - `references/validation-checklist.md` — release checklist.
-- `LISTING.md` — proposed Agensi listing copy.
 
 ## Setup
 
