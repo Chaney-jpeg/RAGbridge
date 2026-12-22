@@ -17,7 +17,9 @@ DISTRIBUTABLE = [
     Path("references/behavior-tests.md"),
     Path("references/validation-checklist.md"),
 ]
-LIST_FIELDS = ("tags", "keywords", "use_cases")
+LIST_LIMITS = {"tags": 10, "keywords": 10, "use_cases": 8}
+MAX_ZIP_BYTES = 50 * 1024 * 1024
+MAX_FILES = 1000
 
 
 def validate() -> list[str]:
@@ -33,7 +35,7 @@ def validate() -> list[str]:
     else:
         frontmatter = match.group(1)
         required_scalars = {
-            "name": r"(?m)^name:\s*[a-z0-9][a-z0-9-]*\s*$",
+            "name": r"(?m)^name:\s*[^\s#].*$",
             "description": r"(?m)^description:\s*\S",
             "summary": r"(?m)^summary:\s*\S",
             "version": r'(?m)^version:\s*["\']?\d+\.\d+\.\d+["\']?\s*$',
@@ -41,10 +43,24 @@ def validate() -> list[str]:
         for field, pattern in required_scalars.items():
             if not re.search(pattern, frontmatter):
                 errors.append(f"Frontmatter needs a valid {field} field.")
-        for field in LIST_FIELDS:
+
+        summary = re.search(r"(?m)^summary:\s*(.+)$", frontmatter)
+        if summary and len(summary.group(1).strip().strip('"\\'')) > 300:
+            errors.append("Frontmatter summary exceeds Agensi's 300-character limit.")
+
+        name = re.search(r"(?m)^name:\s*(.+)$", frontmatter)
+        if name and len(name.group(1).strip().strip('"\\'')) > 60:
+            errors.append("Frontmatter name exceeds Agensi's 60-character limit.")
+
+        for field, limit in LIST_LIMITS.items():
             list_pattern = rf"(?ms)^{field}:\s*\n((?:[ \t]+-\s+\S.*\n?)+)"
-            if not re.search(list_pattern, frontmatter):
+            list_match = re.search(list_pattern, frontmatter)
+            if not list_match:
                 errors.append(f"Frontmatter needs a non-empty {field} list.")
+            else:
+                entries = re.findall(r"(?m)^\s+-\s+\S.*$", list_match.group(1))
+                if len(entries) > limit:
+                    errors.append(f"Frontmatter {field} exceeds Agensi's limit of {limit}.")
 
     for relative in DISTRIBUTABLE[1:]:
         if not (ROOT / relative).is_file():
@@ -88,22 +104,22 @@ def main() -> int:
             archive.write(ROOT / relative, relative.as_posix())
 
     size = output.stat().st_size
-    # Keep below Agensi's 5 MB agent-upload limit as well as its 50 MB website limit.
-    if size > 5 * 1024 * 1024:
+    if size > MAX_ZIP_BYTES:
         output.unlink(missing_ok=True)
-        print("ERROR: ZIP exceeds the 5 MiB agent-upload limit.")
+        print("ERROR: ZIP exceeds Agensi's 50 MB website-upload limit.")
         return 1
 
     with zipfile.ZipFile(output) as archive:
         names = archive.namelist()
         if (
-            len(names) != len(set(names))
+            len(names) > MAX_FILES
+            or len(names) != len(set(names))
             or names.count("SKILL.md") != 1
             or any(name.startswith(("/", "../")) for name in names)
             or any(name.startswith("ragbridge/") for name in names)
         ):
             output.unlink(missing_ok=True)
-            print("ERROR: ZIP layout contains duplicate or invalid paths.")
+            print("ERROR: ZIP layout contains too many, duplicate, or invalid paths.")
             return 1
         if archive.testzip() is not None:
             output.unlink(missing_ok=True)
