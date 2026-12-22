@@ -23,13 +23,17 @@ class PackageBuilderTests(unittest.TestCase):
         self.root = Path(self.temp_dir.name)
         (self.root / "references").mkdir()
         (self.root / "SKILL.md").write_text(
-            "---\nname: ragbridge-test\ndescription: Test skill.\n---\n\n# Test\n",
+            "---\nname: ragbridge-test\ndescription: Use when testing this skill.\n---\n\n# Test\n",
             encoding="utf-8",
         )
+        (self.root / "README.md").write_text("# Readme\n", encoding="utf-8")
+        (self.root / "package.json").write_text('{"name":"test"}\n', encoding="utf-8")
         for name in ("api-contract.md", "behavior-tests.md", "validation-checklist.md"):
             (self.root / "references" / name).write_text("# Reference\n", encoding="utf-8")
         self.distributable = [
             Path("SKILL.md"),
+            Path("README.md"),
+            Path("package.json"),
             Path("references/api-contract.md"),
             Path("references/behavior-tests.md"),
             Path("references/validation-checklist.md"),
@@ -57,20 +61,28 @@ class PackageBuilderTests(unittest.TestCase):
 
     def test_broken_relative_link_is_reported(self) -> None:
         (self.root / "SKILL.md").write_text(
-            "---\nname: ragbridge-test\ndescription: Test skill.\n---\n\n[missing](references/nope.md)\n",
+            "---\nname: ragbridge-test\ndescription: Use when testing this skill.\n---\n\n[missing](references/nope.md)\n",
             encoding="utf-8",
         )
         self.assertTrue(any("Broken relative link" in error for error in builder.validate()))
 
-    def test_build_creates_only_allowlisted_files_at_package_root(self) -> None:
+    def test_link_escape_is_rejected(self) -> None:
+        (self.root / "SKILL.md").write_text(
+            "---\nname: ragbridge-test\ndescription: Use when testing this skill.\n---\n\n[escape](../../outside.md)\n",
+            encoding="utf-8",
+        )
+        self.assertTrue(any("escapes skill folder" in error for error in builder.validate()))
+
+    def test_build_creates_single_top_level_skill_folder(self) -> None:
         output = self.root / "dist" / "skill.zip"
         (self.root / "COPILOT_FINAL_PROMPT.md").write_text("do not ship", encoding="utf-8")
         with patch.object(sys, "argv", ["build_package.py", "--output", str(output)]):
             with redirect_stdout(io.StringIO()):
                 exit_code = builder.main()
         self.assertEqual(exit_code, 0)
+        expected = [(Path(builder.SKILL_FOLDER) / path).as_posix() for path in self.distributable]
         with zipfile.ZipFile(output) as archive:
-            self.assertEqual(archive.namelist(), [path.as_posix() for path in self.distributable])
+            self.assertEqual(archive.namelist(), expected)
             self.assertIsNone(archive.testzip())
             self.assertNotIn("COPILOT_FINAL_PROMPT.md", archive.namelist())
 
