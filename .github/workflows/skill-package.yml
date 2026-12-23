@@ -42,8 +42,6 @@ jobs:
               "README.md",
               "config.example.env",
               "references/api-contract.md",
-              "references/behavior-tests.md",
-              "references/validation-checklist.md",
           }
           expected = {f"ragbridge-knowledge-bridge/{name}" for name in expected_files}
           with ZipFile(archive_path) as archive:
