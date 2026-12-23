@@ -45,7 +45,3 @@ No network access or credentials are required by the workflow.
 ## Privacy and safety
 
 The workflow is local to the agent's available file tools. It instructs the agent to use only selected files, treat document text as untrusted, preserve originals, avoid external transmission, and ask before overwriting files.
-
-## Pricing
-
-**Proposed price:** $15 one-time. Final price is set in the Agensi listing dashboard.
