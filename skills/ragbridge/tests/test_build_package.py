@@ -27,14 +27,21 @@ class PackageBuilderTests(unittest.TestCase):
             encoding="utf-8",
         )
         (self.root / "README.md").write_text("# Readme\n", encoding="utf-8")
-        (self.root / "config.example.env").write_text("RAGBRIDGE_BASE_URL=https://example.test\n", encoding="utf-8")
-        for name in ("api-contract.md",):
-            (self.root / "references" / name).write_text("# Reference\n", encoding="utf-8")
+        (self.root / "references" / "rag-architecture-patterns.md").write_text(
+            "# Architecture patterns\n", encoding="utf-8"
+        )
+        (self.root / "references" / "integration-playbook.md").write_text(
+            "# Integration playbook\n", encoding="utf-8"
+        )
+        (self.root / "references" / "integration-plan-template.md").write_text(
+            "# Integration plan\n", encoding="utf-8"
+        )
         self.distributable = [
             Path("SKILL.md"),
             Path("README.md"),
-            Path("config.example.env"),
-            Path("references/api-contract.md"),
+            Path("references/rag-architecture-patterns.md"),
+            Path("references/integration-playbook.md"),
+            Path("references/integration-plan-template.md"),
         ]
         self.root_patch = patch.object(builder, "ROOT", self.root)
         self.files_patch = patch.object(builder, "DISTRIBUTABLE", self.distributable)
@@ -54,8 +61,8 @@ class PackageBuilderTests(unittest.TestCase):
         self.assertTrue(any("frontmatter" in error.lower() for error in builder.validate()))
 
     def test_missing_reference_is_reported(self) -> None:
-        (self.root / "references" / "api-contract.md").unlink()
-        self.assertTrue(any("api-contract.md" in error for error in builder.validate()))
+        (self.root / "references" / "rag-architecture-patterns.md").unlink()
+        self.assertTrue(any("rag-architecture-patterns.md" in error for error in builder.validate()))
 
     def test_broken_relative_link_is_reported(self) -> None:
         (self.root / "SKILL.md").write_text(

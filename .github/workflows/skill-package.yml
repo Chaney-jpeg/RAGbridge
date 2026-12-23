@@ -36,14 +36,15 @@ jobs:
           from pathlib import Path
           from zipfile import ZipFile
 
-          archive_path = Path("skills/ragbridge/dist/ragbridge-knowledge-bridge-v0.1.0.zip")
+          archive_path = Path("skills/ragbridge/dist/ragbridge-rag-integration-v0.3.0.zip")
           expected_files = {
               "SKILL.md",
               "README.md",
-              "config.example.env",
-              "references/api-contract.md",
+              "references/rag-architecture-patterns.md",
+              "references/integration-playbook.md",
+              "references/integration-plan-template.md",
           }
-          expected = {f"ragbridge-knowledge-bridge/{name}" for name in expected_files}
+          expected = {f"ragbridge-rag-integration/{name}" for name in expected_files}
           with ZipFile(archive_path) as archive:
               actual = set(archive.namelist())
               assert actual == expected, f"Unexpected ZIP contents: {actual}"
@@ -53,6 +54,6 @@ jobs:
       - name: Upload distributable ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: ragbridge-knowledge-bridge-v0.1.0
-          path: skills/ragbridge/dist/ragbridge-knowledge-bridge-v0.1.0.zip
+          name: ragbridge-rag-integration-v0.3.0
+          path: skills/ragbridge/dist/ragbridge-rag-integration-v0.3.0.zip
           if-no-files-found: error
