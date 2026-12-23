@@ -103,7 +103,7 @@ Important verified details:
 5. **Security behavior:** test prompt-injection content in retrieved documents and ensure no credentials appear in logs or outputs.
 6. **Agent compatibility:** run the skill in at least two compatible agent runtimes and verify HTTPS plus multipart capability.
 7. **Buyer demo:** capture a real request and actual result from the non-production integration. The listing example remains illustrative.
-8. **Agensi listing:** verify name availability, upload the ZIP, review detected permissions/hosts, complete the listing, set the proposed $15 one-time price, and connect a payout method. Agensi approval remains separate.
+8. **Agensi listing:** verify name availability, upload the ZIP, review detected permissions/hosts, select the free listing option, and submit for review. Agensi approval remains separate.
 
 ## Release decision
 
