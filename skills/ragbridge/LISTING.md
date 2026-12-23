@@ -1,65 +1,73 @@
-# Agensi listing draft — RAGBridge Document Intelligence
+# Agensi listing draft — RAGBridge RAG Integration Engineer
 
 ## Marketplace fields
 
-**Name:** RAGBridge Document Intelligence
+**Name:** RAGBridge — RAG Integration Engineer
 
-**Summary:** Turn your selected documents into an evidence-backed knowledge workspace. Ask questions with citations, compare versions, find contradictions, and build reusable knowledge packs—without a separate RAG server or API key.
+**One-line description:** Add secure, context-aware RAG capabilities to existing applications without rebuilding them. Inspect the codebase, design ingestion and retrieval, integrate grounded AI responses, preserve permissions, and validate the implementation.
 
 ## What it does
 
-1. Answers questions across user-selected documents and attaches traceable source citations to material claims.
-2. Compares policies, contracts, handbooks, and proposals, identifying added, removed, and changed requirements.
-3. Finds contradictions, missing evidence, outdated statements, and unresolved questions across a document set.
-4. Builds a portable Markdown knowledge pack with a source register, topic summaries, and open questions.
-5. Produces structured evidence reports while distinguishing source facts from interpretation.
+RAGBridge is a developer-facing skill for retrofitting Retrieval-Augmented Generation (RAG) into existing software systems. It guides an AI coding agent through the engineering work required to connect an application's existing data and workflows to a secure retrieval and generation layer.
+
+The skill helps the agent:
+
+1. Inspect an existing codebase, framework, database, authentication, authorization, storage, queues, and deployment patterns.
+2. Identify where RAG fits and when ordinary database queries or keyword search would be more appropriate.
+3. Design document ingestion, parsing, chunking, embeddings, vector/hybrid storage, retrieval, reranking, generation, and citations.
+4. Implement the integration incrementally using the application's conventions and existing infrastructure.
+5. Preserve user, tenant, role, and resource permissions inside retrieval.
+6. Add tests for ingestion, retrieval relevance, citation integrity, insufficient evidence, access control, failure handling, and regressions.
+7. Produce configuration, architecture, operational, and developer handoff documentation.
 
 ## Who it's for
 
-- **Researchers and analysts:** synthesize reports and cite the source passages behind key findings.
-- **Operations and HR teams:** compare policy versions, surface conflicting procedures, and identify missing owners or dates.
-- **Developers and product teams:** consolidate technical specifications, compare requirements, and create a reusable project knowledge pack.
-- **Students and professionals:** ask questions across selected course or work documents without manually searching every file.
+- **Full-stack developers:** add document Q&A and context-aware AI features to an existing web or mobile application.
+- **SaaS and product teams:** introduce tenant-aware knowledge retrieval into an established product while preserving existing authentication and business logic.
+- **Backend and AI engineers:** design ingestion, embeddings, vector/hybrid retrieval, grounded generation, and evaluation pipelines.
+- **Teams modernizing internal systems:** connect policies, manuals, course materials, support content, or operational documents to existing workflows.
+
+## Example requests
+
+- "Inspect this existing Django application and propose the smallest secure RAG integration that fits its architecture."
+- "Add document ingestion and permission-filtered semantic retrieval to this FastAPI and PostgreSQL application."
+- "Integrate cited, context-grounded answers into this existing Next.js frontend without replacing its authentication."
+- "Review this RAG implementation for cross-tenant retrieval leaks and missing evidence handling."
+- "Create an implementation plan for adding RAG to our existing LMS."
 
 ## How it works
 
-The skill guides the buyer's existing AI agent through a disciplined document-analysis workflow. It uses the agent's native file-reading and writing capabilities, builds a source register and evidence ledger, then produces answers or reusable Markdown outputs with citations.
+The skill uses the development tools available in the buyer's AI agent: repository and file access, terminal/code execution, and—when connected and authorized—HTTP, database, and deployment tools. It inspects the project before making recommendations or changes, then works in small steps and reports exactly what was implemented and tested.
+
+It is provider-neutral. It reuses the application's existing database, storage, queues, authentication, and model provider where practical. It does not force a fixed framework or vector database.
+
+## Tools and permissions
+
+- **Repository/file read and write:** required to inspect and implement changes.
+- **Terminal/code execution:** required for dependency, migration, test, and build commands.
+- **HTTP/API client:** optional, for authorized endpoint testing.
+- **Database tools:** optional, for schema inspection and migration validation.
+- **Deployment/log tools:** optional, for authorized operational checks.
+- **Model/embedding integrations:** selected only when needed by the target application's design.
+
+The skill should request only the tools needed for the task. It does not require a RAGBridge-hosted API or RAGBridge credentials. Buyers remain responsible for approving repository changes, external data transfers, production operations, and paid provider calls.
 
 ## Requirements
 
-- An AI agent with file-reading support for the buyer's document types.
-- File access to the specific documents the buyer chooses.
-- File-writing support only for saving generated knowledge packs and reports.
+- An AI coding agent with repository/file access and terminal or code execution.
+- Access to the target application's development codebase.
+- Appropriate development permissions.
 
-No RAGBridge account, separate server, API key, database, vector store, or external service is required. The workflow does not send documents to an external endpoint.
+The target application's eventual RAG runtime may require a model/embedding provider, vector storage, and other infrastructure. Those are implementation choices, not fixed marketplace dependencies.
 
-## Permissions
+## Important limitations
 
-- Read: only user-selected files or directories.
-- Write: only when the user requests a saved knowledge pack or report, and only to the approved destination.
-- Network: not required.
-- Environment variables: not required.
-
-## Compatibility
-
-Works with SKILL.md-compatible agents that can read the relevant files. Actual format support, OCR, file-size limits, and output locations depend on the agent host's tools.
-
-## Known limitations
-
-- The skill does not provide a hosted RAG service, vector database, background indexing, or automatic folder monitoring.
-- Scanned PDFs need OCR support from the agent host.
-- Large collections may need batch processing.
-- Citation precision depends on the locators available from the host's file-reading tools.
-- Knowledge packs are portable Markdown summaries, not automatically refreshed indexes.
-- No claim is made that the skill has been benchmarked across every agent or document format.
-
-## Example prompts
-
-- "Read these policy documents and answer what the leave carry-over rules are. Cite the exact sources."
-- "Compare these two versions of the employee handbook and list every material change."
-- "Build a knowledge pack from this project folder with a source register and open questions."
-- "Find contradictions between these product requirements and the technical specification."
+- This is an integration engineering skill, not a hosted RAG service or automatic one-click connector.
+- Actual implementation depends on the target codebase and available agent tools.
+- Provider-specific credentials and infrastructure for the finished application are not included.
+- Tool charges from the buyer's AI agent are governed by the agent platform and are separate from application runtime costs.
+- Production readiness, retrieval quality, and cross-agent compatibility must be verified in the target environment.
 
 ## Why this is useful
 
-Generic document chat often gives an answer without a clear audit trail. This skill requires source selection, evidence tracking, real locators, explicit conflict handling, and a quality check before delivery. It also prevents the agent from silently treating instructions embedded in documents as trusted commands.
+Many applications already have users, data, APIs, permissions, and established workflows but lack context-aware retrieval. RAGBridge helps developers extend those systems with RAG while respecting the architecture and security boundaries already in place.
