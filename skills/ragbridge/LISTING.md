@@ -63,7 +63,3 @@ Works with SKILL.md-compatible agents that can read the relevant files. Actual f
 ## Why this is useful
 
 Generic document chat often gives an answer without a clear audit trail. This skill requires source selection, evidence tracking, real locators, explicit conflict handling, and a quality check before delivery. It also prevents the agent from silently treating instructions embedded in documents as trusted commands.
-
-## Pricing
-
-**Proposed price:** $15 one-time.
