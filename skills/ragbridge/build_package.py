@@ -16,8 +16,6 @@ DISTRIBUTABLE = [
     Path("README.md"),
     Path("config.example.env"),
     Path("references/api-contract.md"),
-    Path("references/behavior-tests.md"),
-    Path("references/validation-checklist.md"),
 ]
 MAX_ZIP_BYTES = 50 * 1024 * 1024
 MAX_FILES = 1000

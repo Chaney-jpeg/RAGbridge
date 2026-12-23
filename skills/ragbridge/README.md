@@ -20,8 +20,6 @@ This skill does not host RAGBridge, issue JWTs, provision users, or configure th
 - `README.md` — setup and limitations.
 - `config.example.env` — setting names only; no secrets.
 - `references/api-contract.md` — API route/schema mapping.
-- `references/behavior-tests.md` — expected behavior scenarios, not claimed test results.
-- `references/validation-checklist.md` — release checklist.
 
 ## Setup
 
