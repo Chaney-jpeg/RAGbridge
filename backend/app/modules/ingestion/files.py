@@ -75,13 +75,11 @@ def _validate_storage_key(key: str) -> None:
 
 
 class LocalDocumentStorage:
-    """Local-only storage adapter for development; never considered production durable."""
+    """Filesystem storage; on ephemeral hosts, stored files are not durable across restarts."""
 
     provider_name = "local"
 
     def __init__(self, directory: str) -> None:
-        if settings.environment.lower() in {"production", "prod"}:
-            raise RuntimeError("Local document storage cannot be used in production.")
         configured = Path(directory)
         self.root = (
             (REPOSITORY_ROOT / configured).resolve()
@@ -179,7 +177,7 @@ class S3DocumentStorage:
 
 
 def get_document_storage() -> DocumentStorage:
-    """Select local development or durable S3-compatible storage."""
+    """Select local filesystem or S3-compatible document storage."""
     backend = settings.document_storage_backend.lower()
     if backend == "local":
         return LocalDocumentStorage(settings.document_storage_dir)
