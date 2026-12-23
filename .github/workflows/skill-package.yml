@@ -55,5 +55,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ragbridge-rag-integration-v0.3.0
-          path: skills/ragbridge/dist/ragbridge-document-intelligence-v0.2.0.zip
+          path: skills/ragbridge/dist/ragbridge-rag-integration-v0.3.0.zip
           if-no-files-found: error
