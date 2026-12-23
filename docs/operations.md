@@ -5,21 +5,23 @@
 `render.yaml` defines the API (with the ingestion worker running in the same
 process for the free demo) and PostgreSQL database. Deploy the Next.js demo
 separately on Vercel from the `frontend` directory. PostgreSQL is the
-relational source of truth and stores pgvector embeddings. The API and its
-embedded worker share PostgreSQL and S3-compatible object storage; the local
-filesystem adapter is development-only and refuses `ENVIRONMENT=production`.
+relational source of truth and stores pgvector embeddings. For this demo, the
+API and embedded worker use the local filesystem at
+`/tmp/ragbridge-documents`; this avoids an external object-storage account
+but is ephemeral on Render.
 
 The Blueprint is configuration only. It has not been applied to a Render
-account, and it does not prove an account, secrets, storage bucket, or
-deployment are ready. Fill the `sync: false` variables in the Render
-Dashboard. Required values include:
+account, and it does not prove an account, secrets, or deployment are ready.
+Fill the remaining `sync: false` variables in the Render Dashboard. Required
+values include:
 
 - `JWT_ISSUER` and base64-encoded `JWT_PUBLIC_KEY_B64` from the trusted host.
 - `GOOGLE_API_KEY` for Gemini embedding and answer providers.
-- `DOCUMENT_STORAGE_BUCKET`, region, endpoint as applicable, and restricted
-  `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` credentials for the
-  S3-compatible object store.
+- `CORS_ORIGINS` for the exact deployed frontend origin.
 - `DATABASE_URL` is supplied by the Blueprint database connection.
+
+No bucket, object-store endpoint, or AWS credentials are required for this
+local-filesystem demo.
 
 ### Deploy the frontend on Vercel
 
@@ -35,26 +37,19 @@ Dashboard. Required values include:
    wildcard for production.
 
 The browser-facing `NEXT_PUBLIC_API_URL` is public configuration, not a
-secret. Keep all provider credentials, database URLs, storage credentials,
-and JWT verification settings on Render only. Vercel hosts only the Next.js
-frontend.
-
-Use a dedicated bucket and credentials per environment. Grant only the
-required object read/write/delete permissions for the configured bucket and
-prefix. Keep server-side encryption enabled, deny public object access, turn
-on versioning where supported, and configure lifecycle/retention to match the
-institution's policy. Never place provider keys, private JWT signing keys, or
-bucket credentials in Git, browser code, or logs.
+secret. Keep provider credentials, database URLs, and JWT verification
+settings on Render only. Vercel hosts only the Next.js frontend.
 
 The Blueprint uses Render's free web and database plans for a limited demo.
 `RUN_INGESTION_WORKER=true` runs the queue consumer inside the API process, so
 no separately billed background worker is provisioned. The worker pauses
 whenever Render spins down the free web service; queued documents resume
 processing after the API wakes, so ingestion is not always-on. Render's free
-Postgres database expires after 30 days. This is not a production topology;
-use an always-on API and separate worker plus an appropriate database plan for
-production. Verify current provider limits and backup/recovery features before
-launch.
+Postgres database expires after 30 days. Render's filesystem is ephemeral:
+documents written under `/tmp/ragbridge-documents` can be lost when the
+service restarts, redeploys, or moves to another instance. This setup is for
+demonstration only, not durable document retention. Before production use,
+switch to persistent object storage and an appropriate database/service plan.
 
 ## Migrations and startup
 
@@ -83,17 +78,16 @@ production use.
 
 ## Backup and recovery
 
-Back up PostgreSQL and object storage as a coordinated application dataset.
-Database-only restore is insufficient if document objects are missing, and
-object-only restore is insufficient if corresponding document, membership,
-chunk, and embedding rows are missing.
+Back up PostgreSQL as the relational application dataset. With local
+filesystem document storage on Render, uploaded files are not durable and
+cannot be restored reliably from a database backup alone. Do not use this
+configuration for important or irreplaceable documents.
 
-Before launch, configure provider-native automated PostgreSQL backups/PITR
-and object-store versioning/replication according to the chosen recovery
-point and recovery-time objectives. Document who can restore them, test a
-restore in a separate environment, and verify that document storage keys,
-database rows, chunks, and embeddings agree. No backup schedule, retention
-period, or restore drill is configured or verified by this repository.
+Before production launch, configure durable object storage and coordinated
+database/object backups. Test a restore in a separate environment and verify
+that document storage keys, database rows, chunks, and embeddings agree. No
+backup schedule, retention period, or restore drill is configured or verified
+by this repository.
 
 ## Production readiness boundaries
 
@@ -104,8 +98,8 @@ period, or restore drill is configured or verified by this repository.
   object-storage boundary if required by policy.
 - The repository contains no live KCA LMS synchronization, provider account,
   Render account, or production identity configuration.
-- Set `ENVIRONMENT=production` and `DOCUMENT_STORAGE_BACKEND=s3`; verify
-  startup settings before accepting uploads.
+- This demo intentionally uses ephemeral local document storage. Switch to
+  durable S3-compatible storage before accepting documents that must persist.
 - Validate the Blueprint and secrets in the target Render workspace, run
   migrations, then exercise health, authorized upload/status/query, citation,
   cross-course denial, and cross-application denial against that deployment.
