@@ -1,122 +1,69 @@
-# Agensi listing draft — RAGBridge Knowledge Bridge
+# Agensi listing draft — RAGBridge Document Intelligence
 
 ## Marketplace fields
 
-**Name:** RAGBridge Knowledge Bridge
+**Name:** RAGBridge Document Intelligence
 
-**Summary:** Connect an AI agent to your existing RAGBridge deployment to discover authorized collections, upload documents, and ask questions grounded in source material.
+**Summary:** Turn your selected documents into an evidence-backed knowledge workspace. Ask questions with citations, compare versions, find contradictions, and build reusable knowledge packs—without a separate RAG server or API key.
 
-**What it does**
-1. **Lists** the knowledge collections available to the authenticated user.
-2. **Uploads** PDF and DOCX files to a collection where the user has contribute access.
-3. **Tracks** ingestion status and reports processing failures without claiming queued files are already searchable.
-4. **Answers** questions using the selected collections and returns citations from retrieved source passages.
-5. **Abstains** when RAGBridge reports that the available evidence is insufficient.
+## What it does
 
-**Who it's for**
-- **Developers integrating RAG:** expose an existing RAGBridge knowledge base to an AI agent without replacing the application's architecture. Try: "Show me the collections this application can access."
-- **Product teams with internal documents:** upload approved PDFs and DOCX files and check when ingestion completes. Try: "Upload this updated handbook to the HR collection and monitor its status."
-- **Teams building document-aware assistants:** ask questions against authorized collections and inspect the returned source excerpts. Try: "What does our policy say about late submissions? Show the supporting passages."
+1. Answers questions across user-selected documents and attaches traceable source citations to material claims.
+2. Compares policies, contracts, handbooks, and proposals, identifying added, removed, and changed requirements.
+3. Finds contradictions, missing evidence, outdated statements, and unresolved questions across a document set.
+4. Builds a portable Markdown knowledge pack with a source register, topic summaries, and open questions.
+5. Produces structured evidence reports while distinguishing source facts from interpretation.
 
-## About this skill
+## Who it's for
 
-### The problem it solves
+- **Researchers and analysts:** synthesize reports and cite the source passages behind key findings.
+- **Operations and HR teams:** compare policy versions, surface conflicting procedures, and identify missing owners or dates.
+- **Developers and product teams:** consolidate technical specifications, compare requirements, and create a reusable project knowledge pack.
+- **Students and professionals:** ask questions across selected course or work documents without manually searching every file.
 
-An application may already have a RAGBridge deployment, but an AI agent still needs a safe, repeatable way to discover its knowledge collections, add supported documents, monitor ingestion, and query the resulting content. This skill gives the agent a documented workflow for those operations.
+## How it works
 
-### How it works
+The skill guides the buyer's existing AI agent through a disciplined document-analysis workflow. It uses the agent's native file-reading and writing capabilities, builds a source register and evidence ledger, then produces answers or reusable Markdown outputs with citations.
 
-The skill runs inside the buyer's own compatible agent. The agent uses its available HTTPS API capability to call the buyer's existing RAGBridge deployment. RAGBridge continues to enforce identity and collection permissions using a host-issued RS256 bearer token. The skill never issues tokens or bypasses authorization.
+## Requirements
 
-### Frameworks and tools
+- An AI agent with file-reading support for the buyer's document types.
+- File access to the specific documents the buyer chooses.
+- File-writing support only for saving generated knowledge packs and reports.
 
-- Existing RAGBridge FastAPI HTTP API.
-- HTTPS requests using the agent runtime's API/HTTP capability.
-- Multipart form-data for PDF/DOCX uploads.
-- Host-issued RS256 bearer-token authentication.
+No RAGBridge account, separate server, API key, database, vector store, or external service is required. The workflow does not send documents to an external endpoint.
 
-### Why use this instead of prompting it yourself?
+## Permissions
 
-The workflow explicitly distinguishes API liveness from database readiness, accepted uploads from completed ingestion, and retrieved citations from proof of semantic entailment. It also defines safe handling for unauthorized resources, insufficient evidence, prompt-injection text in retrieved documents, and ambiguous upload timeouts.
+- Read: only user-selected files or directories.
+- Write: only when the user requests a saved knowledge pack or report, and only to the approved destination.
+- Network: not required.
+- Environment variables: not required.
 
-### Use cases
+## Compatibility
 
-- Discover the collections available to a signed-in application user.
-- Upload a policy, handbook, or product manual to an authorized collection.
-- Check whether an uploaded document completed ingestion or failed.
-- Ask a question over one or more authorized collections and return source citations.
+Works with SKILL.md-compatible agents that can read the relevant files. Actual format support, OCR, file-size limits, and output locations depend on the agent host's tools.
 
-### Known limitations
+## Known limitations
 
-- Requires an existing, deployed RAGBridge API and an active registered application/user.
-- Requires a compatible agent runtime with HTTPS API requests; upload workflows also require multipart form-data.
-- Requires a short-lived host-issued RS256 bearer token supplied through secure agent configuration.
-- Current document upload support is PDF and DOCX only. The default upload limit is 10 MiB, configurable by deployment.
-- Ingestion status currently has no progress percentage.
-- This package is an instruction skill, not a hosted service or an executable Agensi-specific connector. The buyer's agent must provide the API-call capability.
-- No live deployment integration test or multi-agent compatibility test has yet been completed.
-- Citation existence does not prove that an answer is semantically supported; human evaluation remains necessary.
+- The skill does not provide a hosted RAG service, vector database, background indexing, or automatic folder monitoring.
+- Scanned PDFs need OCR support from the agent host.
+- Large collections may need batch processing.
+- Citation precision depends on the locators available from the host's file-reading tools.
+- Knowledge packs are portable Markdown summaries, not automatically refreshed indexes.
+- No claim is made that the skill has been benchmarked across every agent or document format.
 
-## Technical details
+## Example prompts
 
-**Required configuration**
-- `RAGBRIDGE_BASE_URL`: HTTPS origin for the buyer's deployment.
-- `RAGBRIDGE_TOKEN`: short-lived host-issued bearer token.
+- "Read these policy documents and answer what the leave carry-over rules are. Cite the exact sources."
+- "Compare these two versions of the employee handbook and list every material change."
+- "Build a knowledge pack from this project folder with a source register and open questions."
+- "Find contradictions between these product requirements and the technical specification."
 
-**Operations documented**
-- `GET /health`
-- `GET /ready`
-- `GET /api/v1/collections`
-- `POST /api/v1/collections/{collection_id}/documents`
-- `GET /api/v1/documents/{document_id}/status`
-- `POST /api/v1/query`
+## Why this is useful
 
-**Permissions and access**
-- Network access to the buyer-configured RAGBridge API host.
-- Access to the buyer's secure agent configuration for the bearer token.
-- No access to unrelated files or services is needed by the documented workflow.
-
-## Compatibility note
-
-Requires an AI agent that can make HTTPS API requests. Multipart form-data support is additionally required to upload PDF/DOCX files. Exact tool availability depends on the agent and its configuration.
-
-## Example session
-
-**Example request (illustrative, not a live test):**
-
-"List the RAGBridge collections available to me, upload the revised employee handbook to the HR collection, tell me when ingestion has completed, then answer: what is the annual leave carry-over policy? Include the source citations."
-
-**Expected workflow:**
-1. Check that the configured API origin uses HTTPS and that a host-issued token is available without revealing it.
-2. Call the authenticated collection-list endpoint and select the HR collection only if it appears in the returned results.
-3. Ask for confirmation before uploading the handbook, then submit it as multipart form data using the documented `file` field.
-4. Report the returned document ID and the exact accepted/queued status. Do not describe the file as searchable yet.
-5. Check the document status endpoint using the returned document ID. Report the actual status and any failure code.
-6. Only after ingestion completes, submit the leave-policy question to the query endpoint and preserve the returned answer/citation relationships.
-7. If RAGBridge reports insufficient evidence, state that the available source material did not answer the question.
-
-A real end-to-end example and full result must be captured from a configured non-production deployment before this field is presented as a completed live demonstration.
-
-## FAQ
-
-**Does this skill include a hosted RAG service?**  
-No. It operates an existing RAGBridge deployment.
-
-**Does it create or sign authentication tokens?**  
-No. The integrating host must issue a valid RS256 bearer token.
-
-**Which files can it upload?**  
-PDF and DOCX, subject to the deployment's configured size limit.
-
-**Does HTTP 202 mean the document is ready?**  
-No. It means the upload was accepted/queued. Use the status endpoint and wait for a completed state.
-
-**Can it access every collection in an application?**  
-No. The backend enforces the authenticated user's collection permissions.
-
-**Can it guarantee that every cited answer is correct?**  
-No. It preserves citations returned by RAGBridge, but citation presence alone does not prove semantic entailment.
+Generic document chat often gives an answer without a clear audit trail. This skill requires source selection, evidence tracking, real locators, explicit conflict handling, and a quality check before delivery. It also prevents the agent from silently treating instructions embedded in documents as trusted commands.
 
 ## Pricing
 
-**Proposed price:** $15 one-time. Set the final price in Agensi's listing dashboard after the creator payout method is configured.
+**Proposed price:** $15 one-time.
