@@ -27,17 +27,21 @@ class PackageBuilderTests(unittest.TestCase):
             encoding="utf-8",
         )
         (self.root / "README.md").write_text("# Readme\n", encoding="utf-8")
-        (self.root / "references" / "evidence-workflows.md").write_text(
-            "# Evidence workflows\n", encoding="utf-8"
+        (self.root / "references" / "rag-architecture-patterns.md").write_text(
+            "# Architecture patterns\n", encoding="utf-8"
         )
-        (self.root / "references" / "knowledge-pack-template.md").write_text(
-            "# Knowledge pack\n", encoding="utf-8"
+        (self.root / "references" / "integration-playbook.md").write_text(
+            "# Integration playbook\n", encoding="utf-8"
+        )
+        (self.root / "references" / "integration-plan-template.md").write_text(
+            "# Integration plan\n", encoding="utf-8"
         )
         self.distributable = [
             Path("SKILL.md"),
             Path("README.md"),
-            Path("references/evidence-workflows.md"),
-            Path("references/knowledge-pack-template.md"),
+            Path("references/rag-architecture-patterns.md"),
+            Path("references/integration-playbook.md"),
+            Path("references/integration-plan-template.md"),
         ]
         self.root_patch = patch.object(builder, "ROOT", self.root)
         self.files_patch = patch.object(builder, "DISTRIBUTABLE", self.distributable)
