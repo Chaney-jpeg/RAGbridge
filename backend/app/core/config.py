@@ -53,8 +53,6 @@ class Settings(BaseSettings):
             raise ValueError("DOCUMENT_STORAGE_BACKEND must be 'local' or 's3'.")
         if backend == "s3" and not (self.document_storage_bucket or "").strip():
             raise ValueError("DOCUMENT_STORAGE_BUCKET is required for S3 storage.")
-        if self.environment.lower() in {"production", "prod"} and backend != "s3":
-            raise ValueError("Production requires S3-compatible document storage.")
         return self
 
     model_config = SettingsConfigDict(
