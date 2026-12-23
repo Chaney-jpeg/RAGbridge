@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate and build the Agensi upload ZIP for RAGBridge Document Intelligence."""
+"""Validate and build the Agensi upload ZIP for RAGBridge RAG Integration Engineer."""
 
 from __future__ import annotations
 
@@ -9,13 +9,14 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-SKILL_FOLDER = "ragbridge-document-intelligence"
-DEFAULT_OUTPUT = ROOT / "dist" / "ragbridge-document-intelligence-v0.2.0.zip"
+SKILL_FOLDER = "ragbridge-rag-integration"
+DEFAULT_OUTPUT = ROOT / "dist" / "ragbridge-rag-integration-v0.3.0.zip"
 DISTRIBUTABLE = [
     Path("SKILL.md"),
     Path("README.md"),
-    Path("references/evidence-workflows.md"),
-    Path("references/knowledge-pack-template.md"),
+    Path("references/rag-architecture-patterns.md"),
+    Path("references/integration-playbook.md"),
+    Path("references/integration-plan-template.md"),
 ]
 MAX_ZIP_BYTES = 50 * 1024 * 1024
 MAX_FILES = 1000
