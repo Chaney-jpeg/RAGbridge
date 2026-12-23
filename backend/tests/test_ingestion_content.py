@@ -36,7 +36,7 @@ def create_docx() -> bytes:
 
 def test_upload_requires_matching_extension_mime_and_signature() -> None:
     filename, mime_type = validate_upload(
-        "../../course.pdf", "application/pdf", b"%PDF-1.7\ncontent"
+        "../../course.pdf", "application/pdf", b"%PDF-1.7\\ncontent"
     )
 
     assert filename == "course.pdf"
@@ -49,9 +49,15 @@ def test_upload_requires_matching_extension_mime_and_signature() -> None:
     assert unsupported.value.status_code == 415
 
 
-def test_production_storage_configuration_fails_closed() -> None:
-    with pytest.raises(ValueError, match="requires S3-compatible"):
-        Settings(environment="production", document_storage_backend="local")
+def test_production_storage_configuration_accepts_local_and_validates_s3() -> None:
+    local_settings = Settings(
+        environment="production",
+        document_storage_backend="local",
+        document_storage_dir="/tmp/ragbridge-documents",
+    )
+    assert local_settings.document_storage_backend == "local"
+    assert local_settings.document_storage_dir == "/tmp/ragbridge-documents"
+
     with pytest.raises(ValueError, match="BUCKET is required"):
         Settings(environment="production", document_storage_backend="s3")
     settings_from_render = Settings(database_url="postgresql://user:pass@db.example.test/ragbridge")
@@ -108,10 +114,10 @@ def test_chunks_are_token_bounded_and_keep_page_provenance() -> None:
 
 
 @pytest.mark.asyncio
-async def test_local_storage_is_development_only_and_rejects_unsafe_keys(
+async def test_local_storage_supports_production_mode_and_rejects_unsafe_keys(
     tmp_path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(settings, "environment", "local")
+    monkeypatch.setattr(settings, "environment", "production")
     storage = LocalDocumentStorage(str(tmp_path))
     application_id = uuid.uuid4()
     document_id = uuid.uuid4()
@@ -121,10 +127,6 @@ async def test_local_storage_is_development_only_and_rejects_unsafe_keys(
     await storage.delete(key)
     with pytest.raises(ValueError):
         storage._path("../outside.pdf")
-
-    monkeypatch.setattr(settings, "environment", "production")
-    with pytest.raises(RuntimeError, match="cannot be used in production"):
-        LocalDocumentStorage(str(tmp_path))
 
 
 @pytest.mark.asyncio
