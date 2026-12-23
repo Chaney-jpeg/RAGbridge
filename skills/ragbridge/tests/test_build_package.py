@@ -61,8 +61,8 @@ class PackageBuilderTests(unittest.TestCase):
         self.assertTrue(any("frontmatter" in error.lower() for error in builder.validate()))
 
     def test_missing_reference_is_reported(self) -> None:
-        (self.root / "references" / "evidence-workflows.md").unlink()
-        self.assertTrue(any("evidence-workflows.md" in error for error in builder.validate()))
+        (self.root / "references" / "rag-architecture-patterns.md").unlink()
+        self.assertTrue(any("rag-architecture-patterns.md" in error for error in builder.validate()))
 
     def test_broken_relative_link_is_reported(self) -> None:
         (self.root / "SKILL.md").write_text(
