@@ -39,9 +39,9 @@ from root `.env` and environment variables:
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL` | Local PostgreSQL and async API connection |
 | `NEXT_PUBLIC_API_URL`, `CORS_ORIGINS` | Frontend-to-API URL and browser CORS allowlist |
 | `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_PUBLIC_KEY_B64` | Trusted host token verification |
-| `DOCUMENT_STORAGE_BACKEND`, `DOCUMENT_STORAGE_DIR` | Local development file storage |
-| `DOCUMENT_STORAGE_BUCKET`, `DOCUMENT_STORAGE_REGION`, `DOCUMENT_STORAGE_ENDPOINT_URL`, `DOCUMENT_STORAGE_PREFIX` | S3-compatible object storage |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Object-store credentials (environment only) |
+| `DOCUMENT_STORAGE_BACKEND`, `DOCUMENT_STORAGE_DIR` | Local filesystem document storage |
+| `DOCUMENT_STORAGE_BUCKET`, `DOCUMENT_STORAGE_REGION`, `DOCUMENT_STORAGE_ENDPOINT_URL`, `DOCUMENT_STORAGE_PREFIX` | Optional S3-compatible object storage |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Optional object-store credentials (environment only) |
 | `MAX_UPLOAD_BYTES` | Upload limit; defaults to 10 MiB |
 | `GOOGLE_API_KEY` | Gemini embedding and answer providers |
 | `GOOGLE_EMBEDDING_MODEL`, `GOOGLE_EMBEDDING_VERSION`, `GOOGLE_GENERATION_MODEL` | Provider model identities |
@@ -117,11 +117,13 @@ contains only safe identifiers, MIME type, and byte count.
 
 ## Storage and security boundaries
 
-Local files under `.local/documents` are only for development and are
-rejected in production. Use the included S3-compatible adapter for
-shared/persistent production objects; configure private access, encryption,
-versioning, lifecycle, and least-privilege credentials. Do not rely on an
-ephemeral API or worker filesystem.
+The Render demo uses local files under `/tmp/ragbridge-documents` to avoid
+requiring an external object-storage provider. This filesystem is ephemeral:
+uploaded files may disappear on service restarts, redeploys, or instance
+changes. Use this only for demonstration data. For durable production
+document storage, switch to the included S3-compatible adapter and configure
+private access, encryption, versioning, lifecycle, and least-privilege
+credentials.
 
 Application and membership filters are enforced inside the SQL vector
 retrieval before chunk content reaches generation. Retrieved text is
@@ -160,6 +162,6 @@ npm run build
 GitHub Actions runs backend and frontend checks on pushes to `main`, pull
 requests, and manual dispatch. The Render Blueprint is in `render.yaml`, and
 the Vercel frontend config is in `frontend/vercel.json`; applying them requires
-connected provider accounts and configured secrets/storage.
+connected provider accounts and configured secrets.
 No live LMS, Gemini provider, managed PostgreSQL, Render/Vercel deployment,
 backup, or restore has been verified from this worktree.
