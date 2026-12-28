@@ -64,7 +64,9 @@ export function DemoWorkspace() {
     setToken(created.access_token);
     setIsDemo(true);
     setDemoExpiresIn(created.expires_in);
-    const items = await runAction("collections", () => listCollections(created.access_token));
+    const items = await runAction("collections", () =>
+      listCollections(created.access_token),
+    );
     if (items) {
       setCollections(items);
       setSelectedCollection(created.collection_id);
@@ -407,7 +409,11 @@ export function DemoWorkspace() {
 
       <footer>
         <span>Access is enforced by the API for every operation.</span>
-        <span>{isDemo ? `Temporary demo · ${Math.floor((demoExpiresIn ?? 0) / 60)} min token` : "Host integration · No token persistence"}</span>
+        <span>
+          {isDemo
+            ? `Temporary demo · ${Math.floor((demoExpiresIn ?? 0) / 60)} min token`
+            : "Host integration · No token persistence"}
+        </span>
       </footer>
     </main>
   );
