@@ -120,10 +120,15 @@ async function apiRequest<T>(
   return (await response.json()) as T;
 }
 
-export async function createDemoSession(): Promise<{ access_token: string; expires_in: number; collection_id: string }> {
-  const response = await fetch(`${getApiBaseUrl()}/api/v1/demo/session`, {
-    method: "POST",
-  });
+export async function createDemoSession(): Promise<{
+  access_token: string;
+  expires_in: number;
+  collection_id: string;
+}> {
+  const response = await fetch(
+    `${getApiBaseUrl()}/api/v1/demo/session`,
+    { method: "POST" },
+  );
   if (!response.ok) {
     throw new ApiError(
       response.status === 429
