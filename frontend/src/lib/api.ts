@@ -127,7 +127,9 @@ export async function createDemoSession(): Promise<{
 }> {
   const response = await fetch(
     `${getApiBaseUrl()}/api/v1/demo/session`,
-    { method: "POST" },
+    {
+      method: "POST",
+    },
   );
   if (!response.ok) {
     throw new ApiError(
