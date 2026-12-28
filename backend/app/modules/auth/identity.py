@@ -45,6 +45,8 @@ def verify_identity_token(token: str) -> VerifiedIdentity:
     except InvalidTokenError as error:
         raise InvalidIdentityToken from error
 
+    issuer: str | None
+    encoded_key: str | None
     if unverified_issuer == settings.demo_jwt_issuer and settings.demo_jwt_public_key_b64:
         issuer = settings.demo_jwt_issuer
         encoded_key = settings.demo_jwt_public_key_b64
