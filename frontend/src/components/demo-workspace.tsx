@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 
 import {
   ApiError,
+  createDemoSession,
   listAdminAuditEvents,
   getApiBaseUrl,
   getDocumentStatus,
@@ -24,6 +25,8 @@ import type {
 
 export function DemoWorkspace() {
   const [token, setToken] = useState("");
+  const [isDemo, setIsDemo] = useState(false);
+  const [demoExpiresIn, setDemoExpiresIn] = useState<number | null>(null);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [selectedCollection, setSelectedCollection] = useState("");
   const [document, setDocument] = useState<DocumentStatus | null>(null);
@@ -52,6 +55,21 @@ export function DemoWorkspace() {
       return null;
     } finally {
       setBusy("");
+    }
+  }
+
+  async function startPublicDemo() {
+    const created = await runAction("demo", createDemoSession);
+    if (!created) return;
+    setToken(created.access_token);
+    setIsDemo(true);
+    setDemoExpiresIn(created.expires_in);
+    const items = await runAction("collections", () => listCollections(created.access_token));
+    if (items) {
+      setCollections(items);
+      setSelectedCollection(created.collection_id);
+      setDocument(null);
+      setResult(null);
     }
   }
 
@@ -159,11 +177,19 @@ export function DemoWorkspace() {
         <div className="panel-heading">
           <div>
             <p className="step">01 / Identity</p>
-            <h2 id="identity-title">Connect as a host user</h2>
+            <h2 id="identity-title">Start exploring RAGBridge</h2>
           </div>
           <span className="privacy-note">Token stays in this tab</span>
         </div>
-        <form className="identity-form" onSubmit={loadCollections}>
+        <button disabled={busy !== ""} onClick={startPublicDemo} type="button">
+          {busy === "demo" || busy === "collections" ? "Preparing demo…" : "Try the public demo"}
+        </button>
+        <p className="hint">
+          Starts a private, temporary workspace for this visit. Your demo token expires automatically.
+        </p>
+        <details className="host-integration">
+          <summary>Already have a host-issued token?</summary>
+          <form className="identity-form" onSubmit={loadCollections}>
           <label className="field grow">
             <span>Host-issued bearer token</span>
             <input
@@ -179,9 +205,10 @@ export function DemoWorkspace() {
           </button>
         </form>
         <p className="hint">
-          The demo does not store the token in cookies, local storage, or a
-          server session.
+          Host tokens stay in this tab and are not saved in browser storage.
         </p>
+          </form>
+        </details>
       </section>
 
       {error && (
@@ -313,7 +340,7 @@ export function DemoWorkspace() {
         </section>
       )}
 
-      {token && (
+      {token && !isDemo && (
         <section className="panel admin-panel" aria-labelledby="admin-title">
           <div className="panel-heading">
             <div>
@@ -371,7 +398,7 @@ export function DemoWorkspace() {
 
       <footer>
         <span>Access is enforced by the API for every operation.</span>
-        <span>Demo only · No token persistence</span>
+        <span>{isDemo ? `Temporary demo · ${Math.floor((demoExpiresIn ?? 0) / 60)} min token` : "Host integration · No token persistence"}</span>
       </footer>
     </main>
   );
