@@ -181,11 +181,18 @@ export function DemoWorkspace() {
           </div>
           <span className="privacy-note">Temporary token · memory only</span>
         </div>
-        <button disabled={busy !== ""} onClick={startPublicDemo} type="button">
-          {busy === "demo" || busy === "collections" ? "Preparing demo…" : "Try the public demo"}
+        <button
+          disabled={busy !== ""}
+          onClick={startPublicDemo}
+          type="button"
+        >
+          {busy === "demo" || busy === "collections"
+            ? "Preparing demo…"
+            : "Try the public demo"}
         </button>
         <p className="hint">
-          Starts a private, temporary workspace for this visit. Your demo token expires automatically.
+          Starts a private, temporary workspace for this visit. Your demo
+          token expires automatically.
         </p>
         <details className="host-integration">
           <summary>Already have a host-issued token?</summary>
