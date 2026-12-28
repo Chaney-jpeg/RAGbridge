@@ -120,6 +120,25 @@ async function apiRequest<T>(
   return (await response.json()) as T;
 }
 
+export async function createDemoSession(): Promise<{ access_token: string; expires_in: number; collection_id: string }> {
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/demo/session`, {
+    method: "POST",
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      response.status === 429
+        ? "Too many demo sessions have been requested from this network."
+        : "The public demo is not available right now.",
+      response.status,
+    );
+  }
+  return (await response.json()) as {
+    access_token: string;
+    expires_in: number;
+    collection_id: string;
+  };
+}
+
 export function listCollections(token: string): Promise<Collection[]> {
   return apiRequest("/api/v1/collections", token);
 }
