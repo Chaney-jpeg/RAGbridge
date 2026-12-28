@@ -95,7 +95,15 @@ async def create_demo_session(
         user_id=user_id,
         role=MembershipRole.MANAGER,
     )
-    session.add_all([application, user, collection, membership])
+    # Flush each parent row before inserting rows that reference its composite
+    # application-scoped key. The ORM has no relationships to infer this order.
+    session.add(application)
+    await session.flush()
+    session.add(user)
+    await session.flush()
+    session.add(collection)
+    await session.flush()
+    session.add(membership)
     await session.commit()
 
     expires_at = now + timedelta(seconds=settings.demo_token_ttl_seconds)
