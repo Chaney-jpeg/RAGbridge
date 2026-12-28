@@ -10,7 +10,6 @@ from datetime import UTC, datetime, timedelta
 import jwt
 from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import DatabaseSession
 from app.core.config import settings
