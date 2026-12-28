@@ -179,7 +179,7 @@ export function DemoWorkspace() {
             <p className="step">01 / Identity</p>
             <h2 id="identity-title">Start exploring RAGBridge</h2>
           </div>
-          <span className="privacy-note">Token stays in this tab</span>
+          <span className="privacy-note">Temporary token · memory only</span>
         </div>
         <button disabled={busy !== ""} onClick={startPublicDemo} type="button">
           {busy === "demo" || busy === "collections" ? "Preparing demo…" : "Try the public demo"}
@@ -190,24 +190,26 @@ export function DemoWorkspace() {
         <details className="host-integration">
           <summary>Already have a host-issued token?</summary>
           <form className="identity-form" onSubmit={loadCollections}>
-          <label className="field grow">
-            <span>Host-issued bearer token</span>
-            <input
-              autoComplete="off"
-              onChange={(event) => setToken(event.target.value)}
-              placeholder="Paste a verified test token"
-              type="password"
-              value={token}
-            />
-          </label>
-          <button disabled={!token || busy !== ""} type="submit">
-            {busy === "collections" ? "Loading…" : "Load my collections"}
-          </button>
-        </form>
-        <p className="hint">
-          Host tokens stay in this tab and are not saved in browser storage.
-        </p>
+            <label className="field grow">
+              <span>Host-issued bearer token</span>
+              <input
+                autoComplete="off"
+                onChange={(event) => {
+                  setToken(event.target.value);
+                  setIsDemo(false);
+                }}
+                placeholder="Paste a host-issued JWT"
+                type="password"
+                value={token}
+              />
+            </label>
+            <button disabled={!token || busy !== ""} type="submit">
+              {busy === "collections" ? "Loading…" : "Load my collections"}
+            </button>
           </form>
+          <p className="hint">
+            Host tokens stay in this tab and are not saved in browser storage.
+          </p>
         </details>
       </section>
 
