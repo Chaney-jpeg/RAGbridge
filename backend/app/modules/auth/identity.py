@@ -37,12 +37,26 @@ class AuthenticatedIdentity:
 
 
 def verify_identity_token(token: str) -> VerifiedIdentity:
-    """Verify a host JWT with the configured RS256 public key and required claims."""
-    if not settings.jwt_issuer or not settings.jwt_public_key_b64:
+    """Verify a host or isolated-demo JWT using its issuer-specific RS256 key."""
+    try:
+        unverified_issuer = jwt.decode(
+            token, options={"verify_signature": False, "verify_exp": False}
+        ).get("iss")
+    except InvalidTokenError as error:
+        raise InvalidIdentityToken from error
+
+    if unverified_issuer == settings.demo_jwt_issuer and settings.demo_jwt_public_key_b64:
+        issuer = settings.demo_jwt_issuer
+        encoded_key = settings.demo_jwt_public_key_b64
+    else:
+        issuer = settings.jwt_issuer
+        encoded_key = settings.jwt_public_key_b64
+
+    if not issuer or not encoded_key:
         raise IdentityConfigurationError("JWT issuer and public key must be configured")
 
     try:
-        public_key = base64.b64decode(settings.jwt_public_key_b64, validate=True).decode("utf-8")
+        public_key = base64.b64decode(encoded_key, validate=True).decode("utf-8")
     except (binascii.Error, UnicodeDecodeError) as error:
         raise IdentityConfigurationError("JWT public key must be base64-encoded PEM") from error
 
@@ -51,7 +65,7 @@ def verify_identity_token(token: str) -> VerifiedIdentity:
             token,
             public_key,
             algorithms=["RS256"],
-            issuer=settings.jwt_issuer,
+            issuer=issuer,
             audience=settings.jwt_audience,
             options={"require": ["iss", "aud", "exp", "iat", "sub", "app_id"]},
         )
@@ -72,10 +86,7 @@ def verify_identity_token(token: str) -> VerifiedIdentity:
     except ValueError as error:
         raise InvalidIdentityToken from error
 
-    return VerifiedIdentity(
-        application_id=application_id,
-        external_subject_id=subject,
-    )
+    return VerifiedIdentity(application_id=application_id, external_subject_id=subject)
 
 
 async def resolve_identity(
