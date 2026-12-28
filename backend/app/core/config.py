@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     jwt_issuer: str | None = None
     jwt_audience: str = "ragbridge"
     jwt_public_key_b64: str | None = None
+    demo_enabled: bool = False
+    demo_jwt_issuer: str | None = None
+    demo_jwt_private_key_b64: str | None = None
+    demo_jwt_public_key_b64: str | None = None
+    demo_token_ttl_seconds: int = Field(default=1800, ge=300, le=3600)
     document_storage_backend: str = "local"
     document_storage_dir: str = ".local/documents"
     document_storage_bucket: str | None = None
@@ -53,6 +58,13 @@ class Settings(BaseSettings):
             raise ValueError("DOCUMENT_STORAGE_BACKEND must be 'local' or 's3'.")
         if backend == "s3" and not (self.document_storage_bucket or "").strip():
             raise ValueError("DOCUMENT_STORAGE_BUCKET is required for S3 storage.")
+        if self.demo_enabled and not all(
+            (self.demo_jwt_issuer, self.demo_jwt_private_key_b64, self.demo_jwt_public_key_b64)
+        ):
+            raise ValueError(
+                "DEMO_JWT_ISSUER, DEMO_JWT_PRIVATE_KEY_B64, and "
+                "DEMO_JWT_PUBLIC_KEY_B64 are required when DEMO_ENABLED is true."
+            )
         return self
 
     model_config = SettingsConfigDict(
