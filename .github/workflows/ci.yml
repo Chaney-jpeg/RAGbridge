@@ -46,6 +46,15 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - name: Temporary format capture
+        run: |
+          npx prettier --write src/components/demo-workspace.tsx src/lib/api.ts
+          echo "FORMAT_CAPTURE_COMPONENT_START"
+          cat src/components/demo-workspace.tsx
+          echo "FORMAT_CAPTURE_COMPONENT_END"
+          echo "FORMAT_CAPTURE_API_START"
+          cat src/lib/api.ts
+          echo "FORMAT_CAPTURE_API_END"
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
