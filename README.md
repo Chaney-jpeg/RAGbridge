@@ -39,6 +39,7 @@ from root `.env` and environment variables:
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL` | Local PostgreSQL and async API connection |
 | `NEXT_PUBLIC_API_URL`, `CORS_ORIGINS` | Frontend-to-API URL and browser CORS allowlist |
 | `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_PUBLIC_KEY_B64` | Trusted host token verification |
+| `DEMO_ENABLED`, `DEMO_JWT_ISSUER`, `DEMO_JWT_PRIVATE_KEY_B64`, `DEMO_JWT_PUBLIC_KEY_B64` | Optional isolated public demo sessions; private key stays server-side |
 | `DOCUMENT_STORAGE_BACKEND`, `DOCUMENT_STORAGE_DIR` | Local filesystem document storage |
 | `DOCUMENT_STORAGE_BUCKET`, `DOCUMENT_STORAGE_REGION`, `DOCUMENT_STORAGE_ENDPOINT_URL`, `DOCUMENT_STORAGE_PREFIX` | Optional S3-compatible object storage |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Optional object-store credentials (environment only) |
@@ -83,8 +84,12 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:3000>. Paste a host-issued bearer token; the UI keeps
-it in page memory only. Load authorized collections, upload a PDF/DOCX,
+Open <http://localhost:3000>. When public demo mode is enabled, choose
+**Try the public demo** to create an isolated temporary application, user, and
+collection. The API signs a short-lived token server-side; the browser never
+receives the private signing key. Alternatively, use the host-integration
+section to paste a host-issued bearer token. Load authorized collections,
+upload a PDF/DOCX,
 refresh ingestion status, and ask a question to view backend-validated
 citations. The optional administrator view is available only to users with an
 explicit application-admin grant. API docs are at
@@ -108,7 +113,8 @@ Students map to viewer only with verified enrollment; lecturers map to
 manager only with a verified course assignment; viewers require explicit
 sharing. Application administrators are explicitly provisioned by a trusted
 operator in `application_administrators`; an LMS role label by itself never
-grants global access. See [`docs/kca-lms-demo.md`](docs/kca-lms-demo.md).
+grants global access. See [`docs/kca-lms-demo.md`](docs/kca-lms-demo.md) and the
+[step-by-step KCA LMS integration guide](docs/kca-lms-integration-guide.md).
 
 Application-wide administrators can view bounded recent ingestion,
 query, and audit summaries. Query telemetry stores no raw questions or
@@ -129,8 +135,12 @@ Application and membership filters are enforced inside the SQL vector
 retrieval before chunk content reaches generation. Retrieved text is
 untrusted evidence, never instructions; citations must resolve to retrieved
 passages and unsupported answers abstain. The MVP does not yet provide a
-shared distributed rate limiter or malware scanner; see production readiness
-notes in [`docs/operations.md`](docs/operations.md).
+shared distributed rate limiter or malware scanner. Public demo creation is
+throttled per IP in process memory (best-effort only), so it is not an abuse
+control for production traffic. Demo tenant records are currently retained
+after token expiry; periodic cleanup and shared rate limiting are required
+before a high-traffic public launch. See production readiness notes in
+[`docs/operations.md`](docs/operations.md).
 
 ## Evaluation and checks
 
