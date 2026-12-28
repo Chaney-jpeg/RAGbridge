@@ -125,12 +125,9 @@ export async function createDemoSession(): Promise<{
   expires_in: number;
   collection_id: string;
 }> {
-  const response = await fetch(
-    `${getApiBaseUrl()}/api/v1/demo/session`,
-    {
-      method: "POST",
-    },
-  );
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/demo/session`, {
+    method: "POST",
+  });
   if (!response.ok) {
     throw new ApiError(
       response.status === 429
